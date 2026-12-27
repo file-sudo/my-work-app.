@@ -1,5 +1,5 @@
 /* ================= РЕНДЕР ЭКРАНОВ ================= */
-/* Версия sw.js: my-work-v19 */
+/* Версия sw.js: my-work-v20 */
 
 function renderSplash() {
   return `
@@ -12,7 +12,6 @@ function renderSplash() {
   `;
 }
 
-/* ---------- Хлебные крошки (компактные, под заголовком) ---------- */
 function renderCrumbs() {
   if (view.level === 'splash' || view.level === 'workspace') return '';
 
@@ -33,6 +32,9 @@ function renderCrumbs() {
   } else if (view.level === 'theme') {
     parts.push({ label: 'Настройки', action: 'settings' });
     parts.push({ label: 'Тема и цвета', action: 'theme', current: true });
+  } else if (view.level === 'placeholder') {
+    parts.push({ label: 'Настройки', action: 'settings' });
+    parts.push({ label: view.placeholderTitle || '…', action: 'placeholder', current: true });
   } else {
     const tabTitles = {
       activeTasks: 'Задачи',
@@ -348,9 +350,21 @@ function renderSettings() {
     </div>
 
     <div class="settings-list">
-      <div class="row"><div class="row-ico">🔔</div><div class="row-main"><div class="row-title">Обновления</div><div class="row-sub">Что нового</div></div><div class="row-arrow">›</div></div>
-      <div class="row"><div class="row-ico">🐞</div><div class="row-main"><div class="row-title">Сообщение о баге</div><div class="row-sub">Рассказать о проблеме</div></div><div class="row-arrow">›</div></div>
-      <div class="row"><div class="row-ico">✉️</div><div class="row-main"><div class="row-title">Отзыв</div><div class="row-sub">Поделиться мнением</div></div><div class="row-arrow">›</div></div>
+      <div class="row" data-placeholder="updates">
+        <div class="row-ico">🔔</div>
+        <div class="row-main"><div class="row-title">Обновления</div><div class="row-sub">Что нового</div></div>
+        <div class="row-arrow">›</div>
+      </div>
+      <div class="row" data-placeholder="bug">
+        <div class="row-ico">🐞</div>
+        <div class="row-main"><div class="row-title">Сообщение о баге</div><div class="row-sub">Рассказать о проблеме</div></div>
+        <div class="row-arrow">›</div>
+      </div>
+      <div class="row" data-placeholder="feedback">
+        <div class="row-ico">✉️</div>
+        <div class="row-main"><div class="row-title">Отзыв</div><div class="row-sub">Поделиться мнением</div></div>
+        <div class="row-arrow">›</div>
+      </div>
 
       <div class="row" id="exportRow">
         <div class="row-ico">📤</div>
@@ -394,6 +408,16 @@ function renderThemeSettings() {
         </div>
         <div class="color-palette">${colorDots}</div>
       </div>
+    </div>
+  `;
+}
+
+function renderPlaceholder() {
+  const title = esc(view.placeholderTitle || 'Скоро');
+  return `
+    <div class="list-wrap">
+      <div class="empty">Раздел «${title}» в разработке.</div>
+      <div class="placeholder-note">Эта заглушка временная. Функция появится в одном из следующих обновлений.</div>
     </div>
   `;
 }
