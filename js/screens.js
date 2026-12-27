@@ -288,16 +288,55 @@ function renderArchive() {
   `;
 }
 
+/* ---------- Настройки ---------- */
+const ACCENT_COLORS = [
+  { name: 'Фиолетовый', value: '#7c5cff' },
+  { name: 'Красный', value: '#e05a6a' },
+  { name: 'Синий', value: '#4a7dff' },
+  { name: 'Жёлто-зелёный', value: '#9bc53d' },
+  { name: 'Оранжевый', value: '#ff8a3d' },
+  { name: 'Бирюзовый', value: '#2ec4b6' },
+  { name: 'Розовый', value: '#e86bb0' }
+];
+
 function renderSettings() {
+  const themeIsDark = settings.theme !== 'light';
+
+  const colorDots = ACCENT_COLORS.map(c => `
+    <button class="color-dot ${settings.accent === c.value ? 'active' : ''}"
+            data-accent="${c.value}" title="${c.name}"
+            style="background:${c.value}"></button>
+  `).join('');
+
   return `
     <div class="settings-panels">
       <div class="panel"><div class="panel-icon">🎨</div><div class="panel-text">Тема и цвета</div></div>
       <div class="panel"><div class="panel-icon">🗂</div><div class="panel-text">Рабочие пространства</div></div>
     </div>
+
     <div class="settings-list">
+      <div class="row" id="themeRow">
+        <div class="row-ico">🌙</div>
+        <div class="row-main">
+          <div class="row-title">Тёмная тема</div>
+          <div class="row-sub">${themeIsDark ? 'Включена' : 'Выключена (светлая)'}</div>
+        </div>
+        <div class="toggle ${themeIsDark ? 'on' : ''}"></div>
+      </div>
+
+      <div class="row" style="flex-direction:column; align-items:flex-start; gap:12px;">
+        <div class="row-ico">🎯</div>
+        <div class="row-main">
+          <div class="row-title">Цвет акцента</div>
+          <div class="row-sub">Выбери один из 7 цветов</div>
+        </div>
+        <div class="color-palette">${colorDots}</div>
+      </div>
+
       <div class="row"><div class="row-ico">🔔</div><div class="row-main"><div class="row-title">Обновления</div><div class="row-sub">Что нового</div></div><div class="row-arrow">›</div></div>
       <div class="row"><div class="row-ico">🐞</div><div class="row-main"><div class="row-title">Сообщение о баге</div><div class="row-sub">Рассказать о проблеме</div></div><div class="row-arrow">›</div></div>
       <div class="row"><div class="row-ico">✉️</div><div class="row-main"><div class="row-title">Отзыв</div><div class="row-sub">Поделиться мнением</div></div><div class="row-arrow">›</div></div>
+
       <div class="row" id="swipeRow">
         <div class="row-ico">👆</div>
         <div class="row-main"><div class="row-title">Навигация свайпом</div><div class="row-sub">Свайп влево/вправо</div></div>
