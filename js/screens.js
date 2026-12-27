@@ -19,31 +19,54 @@ function renderSplash() {
 }
 
 function renderWorkspace() {
+  const totalCats = state.categories.length;
+  const totalObjs = state.categories.reduce((s,c)=>s+c.objects.length,0);
+  const totalTasks = state.categories.reduce((s,c)=>s+countTasks(c),0);
+  const activeTasks = state.categories.reduce((s,c)=>s+countActiveTasks(c),0);
+
   return `
     <div class="workspace">
       <div class="ws-title">Моя работа</div>
       <div class="grid">
-        <div class="tile"><div class="tile-icon">📁</div><div><div class="tile-name">Категории</div><div class="tile-sub">${state.categories.length} категорий</div></div></div>
-        <div class="tile"><div class="tile-icon">🏠</div><div><div class="tile-name">Объекты</div><div class="tile-sub">${state.categories.reduce((s,c)=>s+c.objects.length,0)} объектов</div></div></div>
-        <div class="tile"><div class="tile-icon">✅</div><div><div class="tile-name">Задачи</div><div class="tile-sub">${state.categories.reduce((s,c)=>s+countTasks(c),0)} задач</div></div></div>
-        <div class="tile"><div class="tile-icon">⏰</div><div><div class="tile-name">Сроки</div><div class="tile-sub">ближайшие даты</div></div></div>
-        <div class="tile"><div class="tile-icon">📊</div><div><div class="tile-name">Аналитика</div><div class="tile-sub">скоро</div></div></div>
-        <div class="tile"><div class="tile-icon">⚙️</div><div><div class="tile-name">Настройки</div><div class="tile-sub">тема и цвета</div></div></div>
+        <div class="tile" data-tab="categories">
+          <div class="tile-icon">📁</div>
+          <div><div class="tile-name">Категории</div><div class="tile-sub">${totalCats} категорий</div></div>
+        </div>
+        <div class="tile" data-tab="workspace">
+          <div class="tile-icon">🏠</div>
+          <div><div class="tile-name">Объекты</div><div class="tile-sub">${totalObjs} объектов</div></div>
+        </div>
+        <div class="tile" data-tab="tasks">
+          <div class="tile-icon">✅</div>
+          <div><div class="tile-name">Задачи</div><div class="tile-sub">${totalTasks} задач</div></div>
+        </div>
+        <div class="tile" data-tab="deadlines">
+          <div class="tile-icon">⏰</div>
+          <div><div class="tile-name">Сроки</div><div class="tile-sub">ближайшие даты</div></div>
+        </div>
+        <div class="tile" data-tab="tasks">
+          <div class="tile-icon">📊</div>
+          <div><div class="tile-name">Аналитика</div><div class="tile-sub">скоро</div></div>
+        </div>
+        <div class="tile" data-tab="settings">
+          <div class="tile-icon">⚙️</div>
+          <div><div class="tile-name">Настройки</div><div class="tile-sub">тема и цвета</div></div>
+        </div>
       </div>
       <div class="summary">
-        <div class="summary-card">
+        <div class="summary-card" data-summary="deadlines">
           <div class="summary-ico">⏳</div>
           <div class="summary-main">
             <div class="summary-title">Ближайшие дедлайны</div>
-            <div class="summary-sub">3 задачи со сроком на этой неделе</div>
+            <div class="summary-sub">задачи со сроком на этой неделе</div>
           </div>
           <div class="summary-arrow">›</div>
         </div>
-        <div class="summary-card">
+        <div class="summary-card" data-summary="tasks">
           <div class="summary-ico">🔥</div>
           <div class="summary-main">
             <div class="summary-title">Активные задачи</div>
-            <div class="summary-sub">${state.categories.reduce((s,c)=>s+countActiveTasks(c),0)} активных</div>
+            <div class="summary-sub">${activeTasks} активных</div>
           </div>
           <div class="summary-arrow">›</div>
         </div>
