@@ -501,3 +501,25 @@ html, body {
   flex-shrink: 0;
   white-space: nowrap;
 }
+
+/* ================= ПАЛИТРА АКЦЕНТА В НАСТРОЙКАХ ================= */
+.color-palette {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 4px;
+}
+.color-dot {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 0.12s;
+}
+.color-dot:active { transform: scale(0.92); }
+.color-dot.active {
+  border-color: #fff;
+  box-shadow: 0 0 0 2px var(--accent);
+}
