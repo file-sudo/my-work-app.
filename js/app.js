@@ -2,7 +2,7 @@
 
 let view = { level: 'splash', categoryId: null, objectId: null };
 let currentTab = 'workspace';
-const tabsOrder = ['workspace', 'tasks', 'deadlines', 'archive', 'settings'];
+const tabsOrder = ['workspace', 'activeTasks', 'deadlines', 'archive', 'analytics', 'settings'];
 
 const appContent = document.getElementById('app-content');
 const appHeader = document.getElementById('app-header');
@@ -23,7 +23,9 @@ function render() {
     content = renderTasksList();
   } else if (currentTab === 'workspace') {
     content = renderWorkspace();
-  } else if (currentTab === 'tasks') {
+  } else if (currentTab === 'activeTasks') {
+    content = renderActiveTasks();
+  } else if (currentTab === 'analytics') {
     content = renderTasksAnalytics();
   } else if (currentTab === 'deadlines') {
     content = renderDeadlines();
@@ -43,7 +45,8 @@ function getHeader() {
 
   const titleMap = {
     workspace: 'Моя работа',
-    tasks: 'Задачи',
+    activeTasks: 'Задачи',
+    analytics: 'Аналитика',
     deadlines: 'Дедлайны',
     archive: 'Архив',
     settings: 'Настройки'
