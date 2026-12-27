@@ -3,16 +3,8 @@
 function renderSplash() {
   return `
     <div class="splash">
-      <div class="splash-logo">★</div>
-      <div class="splash-line w1"></div>
-      <div class="splash-line w2"></div>
-      <div class="splash-line w3"></div>
-      <div class="dots"><span></span><span class="active"></span><span></span></div>
-      <div class="waves">
-        <svg viewBox="0 0 390 150" preserveAspectRatio="none">
-          <path d="M0,90 C90,30 180,130 270,80 C330,50 370,70 390,60 L390,150 L0,150 Z" fill="var(--wave2)" opacity="0.55"/>
-          <path d="M0,115 C80,65 170,150 260,105 C330,70 370,95 390,85 L390,150 L0,150 Z" fill="var(--wave1)"/>
-        </svg>
+      <div class="splash-logo">
+        <img src="./icons/icon.svg" alt="Логотип" class="splash-logo-img">
       </div>
     </div>
   `;
@@ -288,7 +280,6 @@ function renderArchive() {
   `;
 }
 
-/* ---------- Настройки ---------- */
 const ACCENT_COLORS = [
   { name: 'Фиолетовый', value: '#7c5cff' },
   { name: 'Красный', value: '#e05a6a' },
