@@ -129,7 +129,6 @@ function renderTasksList() {
   `;
 }
 
-/* Список всех активных задач (перенесённое с главного экрана) */
 function renderActiveTasks() {
   const items = [];
   state.categories.forEach(cat => {
@@ -137,7 +136,6 @@ function renderActiveTasks() {
       obj.tasks.forEach(task => {
         if (!task.done) {
           items.push({
-            id: task.id,
             title: task.title,
             date: task.date || '',
             desc: task.desc || '',
@@ -231,7 +229,7 @@ function renderDeadlines() {
       <div class="dash-circle"></div>
       <div class="dash-lines">
         <div class="dash-title">${esc(item.title)}</div>
-        <div class="dash-sub">${esc(item.date)} · ${esc(item.cat)} / ${esc(item.obj)}</div>
+        <div class="dash-sub">${esc(item.cat)} / ${esc(item.obj)}</div>
       </div>
       <div class="dash-pill">${esc(item.date)}</div>
     </div>
