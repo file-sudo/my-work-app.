@@ -1,35 +1,41 @@
 /* ================= ЛОГИКА ПРИЛОЖЕНИЯ ================= */
 
 let view = { level: 'splash', categoryId: null, objectId: null };
-let currentTab = 'workspace'; // workspace | tasks | deadlines | archive | settings
+let currentTab = 'workspace';
 const tabsOrder = ['workspace', 'tasks', 'deadlines', 'archive', 'settings'];
 
 const appContent = document.getElementById('app-content');
 const appHeader = document.getElementById('app-header');
 
-/* ---------- Роутер ---------- */
+/* ---------- Рендер ---------- */
 function render() {
-  const header = getHeader();
-  appHeader.innerHTML = header;
+  appHeader.innerHTML = getHeader();
   bindHeader();
 
   let content = '';
-  if (view.level === 'splash') content = renderSplash();
-  else if (currentTab === 'workspace') {
+  if (view.level === 'splash') {
+    content = renderSplash();
+  } else if (currentTab === 'workspace') {
     if (view.level === 'categories') content = renderCategories();
     else content = renderWorkspace();
+  } else if (currentTab === 'tasks') {
+    content = renderTasksAnalytics();
+  } else if (currentTab === 'deadlines') {
+    content = renderDeadlines();
+  } else if (currentTab === 'archive') {
+    content = renderArchive();
+  } else if (currentTab === 'settings') {
+    content = renderSettings();
   }
-  else if (currentTab === 'tasks') content = renderTasksAnalytics();
-  else if (currentTab === 'deadlines') content = renderDeadlines();
-  else if (currentTab === 'archive') content = renderArchive();
-  else if (currentTab === 'settings') content = renderSettings();
 
   appContent.innerHTML = content;
   bindContent();
 }
 
+/* ---------- Шапка ---------- */
 function getHeader() {
   if (view.level === 'splash') return '';
+
   const titleMap = {
     workspace: 'Моя работа',
     tasks: 'Задачи',
@@ -37,10 +43,14 @@ function getHeader() {
     archive: 'Архив',
     settings: 'Настройки'
   };
+
+  const showBack = view.level === 'categories';
+  const title = view.level === 'categories' ? 'Мои категории' : (titleMap[currentTab] || 'Моя работа');
+
   return `
     <div class="topbar">
-      ${view.level !== 'workspace' ? '<button class="icon-btn" id="btnBack">←</button>' : ''}
-      <div class="topbar-title">${titleMap[currentTab] || 'Моя работа'}</div>
+      ${showBack ? '<button class="icon-btn" id="btnBack">←</button>' : ''}
+      <div class="topbar-title">${title}</div>
     </div>
   `;
 }
@@ -50,10 +60,12 @@ function bindHeader() {
   if (back) back.onclick = goBack;
 }
 
+/* ---------- Привязка обработчиков к контенту ---------- */
 function bindContent() {
-  // Кнопка добавления категории (заглушка)
+  // Кнопка добавления категории
   const btnCat = document.getElementById('btnAddCat');
-  if (btnCat) btnCat.onclick = () => {
+  if (btnCat) btnCat.onclick = (e) => {
+    e.stopPropagation();
     const name = prompt('Название категории:');
     if (!name) return;
     state.categories.push({ id: uid(), name, objects: [] });
@@ -61,7 +73,7 @@ function bindContent() {
     render();
   };
 
-  // Тумблер свайпов в настройках
+  // Тумблер свайпов
   const swipeRow = document.getElementById('swipeRow');
   if (swipeRow) swipeRow.onclick = () => {
     settings.swipeNav = !settings.swipeNav;
@@ -69,7 +81,32 @@ function bindContent() {
     render();
   };
 
-  // Клики по карточкам категорий
+  // Плитки рабочего пространства
+  document.querySelectorAll('[data-tab]').forEach(el => {
+    el.onclick = () => {
+      const tab = el.getAttribute('data-tab');
+      if (tab === 'categories') {
+        view.level = 'categories';
+        currentTab = 'workspace';
+      } else {
+        view.level = 'workspace';
+        currentTab = tab;
+      }
+      render();
+    };
+  });
+
+  // Сводные карточки
+  document.querySelectorAll('[data-summary]').forEach(el => {
+    el.onclick = () => {
+      const tab = el.getAttribute('data-summary');
+      currentTab = tab;
+      view.level = 'workspace';
+      render();
+    };
+  });
+
+  // Клики по карточкам категорий (пока только редактирование/удаление)
   document.querySelectorAll('[data-cat]').forEach(card => {
     card.onclick = (e) => {
       const id = card.getAttribute('data-cat');
@@ -86,7 +123,7 @@ function bindContent() {
         }
         return;
       }
-      // пока просто ничего не делаем при обычном клике (можно добавить переход внутрь)
+      // Переход внутрь категории — Этап 2 (пока заглушка)
     };
   });
 }
@@ -95,9 +132,11 @@ function bindContent() {
 function goBack() {
   if (view.level === 'categories') {
     view.level = 'workspace';
-  } else if (view.level !== 'workspace') {
-    view.level = 'workspace';
+    render();
+    return;
   }
+  currentTab = 'workspace';
+  view.level = 'workspace';
   render();
 }
 
@@ -128,18 +167,16 @@ window.addEventListener('touchend', (e) => {
   const dx = e.changedTouches[0].clientX - touchStartX;
   const dy = e.changedTouches[0].clientY - touchStartY;
   if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 60) {
-    if (dx < 0) switchTab(1);  // свайп влево — следующая зона
-    else switchTab(-1);        // свайп вправо — предыдущая
+    if (dx < 0) switchTab(1);
+    else switchTab(-1);
   }
 }, { passive: true });
 
 /* ---------- Старт ---------- */
 function init() {
-  // Применяем тему/акцент из настроек
   document.body.classList.toggle('light', settings.theme === 'light');
   document.documentElement.style.setProperty('--accent', settings.accent);
 
-  // Splash на 1.5 секунды, потом рабочее пространство
   view = { level: 'splash', categoryId: null, objectId: null };
   render();
 
@@ -158,6 +195,3 @@ if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(console.warn);
   });
 }
-
-
-
