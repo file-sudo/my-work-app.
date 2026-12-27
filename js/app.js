@@ -279,10 +279,18 @@ window.addEventListener('touchend', (e) => {
   touchActive = false;
   const dx = e.changedTouches[0].clientX - touchStartX;
   const dy = e.changedTouches[0].clientY - touchStartY;
-  if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 60) {
-    if (dx < 0) switchTab(1);
-    else switchTab(-1);
+
+  if (Math.abs(dx) < Math.abs(dy) || Math.abs(dx) < 60) return;
+
+  // Если мы внутри вложенных экранов — свайп справа налево = назад
+  if (view.level !== 'workspace' && view.level !== 'splash') {
+    if (dx < 0) goBack();
+    return;
   }
+
+  // На главном экране — переключение рабочих зон
+  if (dx < 0) switchTab(1);
+  else switchTab(-1);
 }, { passive: true });
 
 /* ---------- Старт ---------- */
