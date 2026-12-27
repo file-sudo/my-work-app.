@@ -523,3 +523,13 @@ html, body {
   border-color: #fff;
   box-shadow: 0 0 0 2px var(--accent);
 }
+
+/* ================= ЭКРАН «ТЕМА И ЦВЕТА» ================= */
+.panel {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.panel .row-arrow {
+  margin-left: auto;
+}
