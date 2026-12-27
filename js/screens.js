@@ -300,6 +300,34 @@ const ACCENT_COLORS = [
 ];
 
 function renderSettings() {
+  return `
+    <div class="settings-panels">
+      <div class="panel" data-settings-tab="theme">
+        <div class="panel-icon">🎨</div>
+        <div class="panel-text">Тема и цвета</div>
+        <div class="row-arrow">›</div>
+      </div>
+      <div class="panel">
+        <div class="panel-icon">🗂</div>
+        <div class="panel-text">Рабочие пространства</div>
+      </div>
+    </div>
+
+    <div class="settings-list">
+      <div class="row"><div class="row-ico">🔔</div><div class="row-main"><div class="row-title">Обновления</div><div class="row-sub">Что нового</div></div><div class="row-arrow">›</div></div>
+      <div class="row"><div class="row-ico">🐞</div><div class="row-main"><div class="row-title">Сообщение о баге</div><div class="row-sub">Рассказать о проблеме</div></div><div class="row-arrow">›</div></div>
+      <div class="row"><div class="row-ico">✉️</div><div class="row-main"><div class="row-title">Отзыв</div><div class="row-sub">Поделиться мнением</div></div><div class="row-arrow">›</div></div>
+
+      <div class="row" id="swipeRow">
+        <div class="row-ico">👆</div>
+        <div class="row-main"><div class="row-title">Навигация свайпом</div><div class="row-sub">Свайп влево/вправо</div></div>
+        <div class="toggle ${settings.swipeNav ? 'on' : ''}" id="swipeToggle"></div>
+      </div>
+    </div>
+  `;
+}
+
+function renderThemeSettings() {
   const themeIsDark = settings.theme !== 'light';
 
   const colorDots = ACCENT_COLORS.map(c => `
@@ -309,12 +337,7 @@ function renderSettings() {
   `).join('');
 
   return `
-    <div class="settings-panels">
-      <div class="panel"><div class="panel-icon">🎨</div><div class="panel-text">Тема и цвета</div></div>
-      <div class="panel"><div class="panel-icon">🗂</div><div class="panel-text">Рабочие пространства</div></div>
-    </div>
-
-    <div class="settings-list">
+    <div class="settings-list" style="padding-top:8px;">
       <div class="row" id="themeRow">
         <div class="row-ico">🌙</div>
         <div class="row-main">
@@ -331,16 +354,6 @@ function renderSettings() {
           <div class="row-sub">Выбери один из 7 цветов</div>
         </div>
         <div class="color-palette">${colorDots}</div>
-      </div>
-
-      <div class="row"><div class="row-ico">🔔</div><div class="row-main"><div class="row-title">Обновления</div><div class="row-sub">Что нового</div></div><div class="row-arrow">›</div></div>
-      <div class="row"><div class="row-ico">🐞</div><div class="row-main"><div class="row-title">Сообщение о баге</div><div class="row-sub">Рассказать о проблеме</div></div><div class="row-arrow">›</div></div>
-      <div class="row"><div class="row-ico">✉️</div><div class="row-main"><div class="row-title">Отзыв</div><div class="row-sub">Поделиться мнением</div></div><div class="row-arrow">›</div></div>
-
-      <div class="row" id="swipeRow">
-        <div class="row-ico">👆</div>
-        <div class="row-main"><div class="row-title">Навигация свайпом</div><div class="row-sub">Свайп влево/вправо</div></div>
-        <div class="toggle ${settings.swipeNav ? 'on' : ''}" id="swipeToggle"></div>
       </div>
     </div>
   `;
