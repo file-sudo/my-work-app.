@@ -99,36 +99,32 @@ html, body {
 /* ================= ХЛЕБНЫЕ КРОШКИ ================= */
 .crumbs {
   display: flex;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   align-items: center;
   gap: 6px;
-  padding: 0 14px 8px;
-  font-size: 13px;
+  padding: 0 14px 10px;
+  font-size: 12px;
   color: var(--muted);
-  overflow-x: auto;
-  scrollbar-width: none;
 }
-
-.crumbs::-webkit-scrollbar { display: none; }
-
 .crumb {
-  cursor: pointer;
-  white-space: nowrap;
-  padding: 3px 7px;
-  border-radius: 8px;
   border: 0;
   background: transparent;
   color: var(--muted);
   font: inherit;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 6px;
 }
-
+.crumb:hover { background: var(--card2); }
 .crumb.current {
   color: var(--text);
   font-weight: 600;
   cursor: default;
 }
-
-.crumbs .sep { opacity: 0.5; }
+.crumb-sep {
+  opacity: 0.5;
+  font-size: 12px;
+}
 
 /* ================= ПОИСК ================= */
 .search {
@@ -376,11 +372,27 @@ html, body {
 /* ================= СПЕЦИАЛЬНЫЕ ЭКРАНЫ ================= */
 .splash {
   display: flex;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
   height: 100vh;
-  gap: 20px;
+}
+
+.splash-cat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: splashFadeIn 0.8s ease-out forwards;
+}
+
+.splash-logo-img {
+  width: 120px;
+  height: 120px;
+  display: block;
+}
+
+@keyframes splashFadeIn {
+  0%   { opacity: 0; transform: scale(0.92); }
+  100% { opacity: 1; transform: scale(1); }
 }
 
 .bottom-nav {
@@ -532,41 +544,4 @@ html, body {
 }
 .panel .row-arrow {
   margin-left: auto;
-}
-
-/* ================= SPLASH ================= */
-.splash-logo-img {
-  width: 96px;
-  height: 96px;
-  display: block;
-}
-
-/* ================= ХЛЕБНЫЕ КРОШКИ ================= */
-.crumbs {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 0 14px 10px;
-  font-size: 12px;
-  color: var(--muted);
-}
-.crumb {
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font: inherit;
-  cursor: pointer;
-  padding: 2px 4px;
-  border-radius: 6px;
-}
-.crumb:hover { background: var(--card2); }
-.crumb.current {
-  color: var(--text);
-  font-weight: 600;
-  cursor: default;
-}
-.crumb-sep {
-  opacity: 0.5;
-  font-size: 12px;
 }
