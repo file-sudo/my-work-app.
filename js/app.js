@@ -15,9 +15,14 @@ function render() {
   let content = '';
   if (view.level === 'splash') {
     content = renderSplash();
+  } else if (view.level === 'categories') {
+    content = renderCategories();
+  } else if (view.level === 'objects') {
+    content = renderObjects();
+  } else if (view.level === 'tasks') {
+    content = renderTasksList();
   } else if (currentTab === 'workspace') {
-    if (view.level === 'categories') content = renderCategories();
-    else content = renderWorkspace();
+    content = renderWorkspace();
   } else if (currentTab === 'tasks') {
     content = renderTasksAnalytics();
   } else if (currentTab === 'deadlines') {
@@ -44,8 +49,19 @@ function getHeader() {
     settings: 'Настройки'
   };
 
-  const showBack = view.level === 'categories';
-  const title = view.level === 'categories' ? 'Мои категории' : (titleMap[currentTab] || 'Моя работа');
+  let title = titleMap[currentTab] || 'Моя работа';
+  let showBack = false;
+
+  if (view.level === 'categories') { title = 'Мои категории'; showBack = true; }
+  else if (view.level === 'objects') {
+    title = getCategory(view.categoryId)?.name || '';
+    showBack = true;
+  }
+  else if (view.level === 'tasks') {
+    title = getObject(view.categoryId, view.objectId)?.name || '';
+    showBack = true;
+  }
+  else if (currentTab !== 'workspace') { showBack = true; }
 
   return `
     <div class="topbar">
@@ -60,25 +76,51 @@ function bindHeader() {
   if (back) back.onclick = goBack;
 }
 
-/* ---------- Привязка обработчиков к контенту ---------- */
+/* ---------- Привязка обработчиков ---------- */
 function bindContent() {
-  // Кнопка добавления категории
+  // Добавить категорию
   const btnCat = document.getElementById('btnAddCat');
   if (btnCat) btnCat.onclick = (e) => {
     e.stopPropagation();
     const name = prompt('Название категории:');
     if (!name) return;
     state.categories.push({ id: uid(), name, objects: [] });
-    saveState();
-    render();
+    saveState(); render();
+  };
+
+  // Добавить объект
+  const btnObj = document.getElementById('btnAddObj');
+  if (btnObj) btnObj.onclick = (e) => {
+    e.stopPropagation();
+    const name = prompt('Название объекта:');
+    if (!name) return;
+    const cat = getCategory(view.categoryId);
+    if (cat) {
+      cat.objects.push({ id: uid(), name, tasks: [] });
+      saveState(); render();
+    }
+  };
+
+  // Добавить задачу
+  const btnTask = document.getElementById('btnAddTask');
+  if (btnTask) btnTask.onclick = (e) => {
+    e.stopPropagation();
+    const title = prompt('Название задачи:');
+    if (!title) return;
+    const date = prompt('Дата (ГГГГ-ММ-ДД):') || '';
+    const desc = prompt('Описание:') || '';
+    const obj = getObject(view.categoryId, view.objectId);
+    if (obj) {
+      obj.tasks.push({ id: uid(), title, date, desc, done: false });
+      saveState(); render();
+    }
   };
 
   // Тумблер свайпов
   const swipeRow = document.getElementById('swipeRow');
   if (swipeRow) swipeRow.onclick = () => {
     settings.swipeNav = !settings.swipeNav;
-    saveSettings();
-    render();
+    saveSettings(); render();
   };
 
   // Плитки рабочего пространства
@@ -87,6 +129,8 @@ function bindContent() {
       const tab = el.getAttribute('data-tab');
       if (tab === 'categories') {
         view.level = 'categories';
+        view.categoryId = null;
+        view.objectId = null;
         currentTab = 'workspace';
       } else {
         view.level = 'workspace';
@@ -106,7 +150,7 @@ function bindContent() {
     };
   });
 
-  // Клики по карточкам категорий (пока только редактирование/удаление)
+  // Категории
   document.querySelectorAll('[data-cat]').forEach(card => {
     card.onclick = (e) => {
       const id = card.getAttribute('data-cat');
@@ -123,13 +167,88 @@ function bindContent() {
         }
         return;
       }
-      // Переход внутрь категории — Этап 2 (пока заглушка)
+      view.level = 'objects';
+      view.categoryId = id;
+      view.objectId = null;
+      render();
+    };
+  });
+
+  // Объекты
+  document.querySelectorAll('[data-obj]').forEach(card => {
+    card.onclick = (e) => {
+      const id = card.getAttribute('data-obj');
+      const cat = getCategory(view.categoryId);
+      if (!cat) return;
+
+      if (e.target.closest('[data-edit]')) {
+        const obj = cat.objects.find(o => o.id === id);
+        const name = prompt('Новое название:', obj.name);
+        if (name) { obj.name = name; saveState(); render(); }
+        return;
+      }
+      if (e.target.closest('[data-del]')) {
+        if (confirm('Удалить объект?')) {
+          cat.objects = cat.objects.filter(o => o.id !== id);
+          saveState(); render();
+        }
+        return;
+      }
+      view.level = 'tasks';
+      view.objectId = id;
+      render();
+    };
+  });
+
+  // Задачи
+  document.querySelectorAll('[data-task]').forEach(card => {
+    card.onclick = (e) => {
+      const id = card.getAttribute('data-task');
+      const obj = getObject(view.categoryId, view.objectId);
+      if (!obj) return;
+      const task = obj.tasks.find(t => t.id === id);
+      if (!task) return;
+
+      if (e.target.closest('[data-toggle]')) {
+        task.done = !task.done;
+        saveState(); render();
+        return;
+      }
+      if (e.target.closest('[data-edit]')) {
+        const title = prompt('Название:', task.title);
+        if (title) {
+          const date = prompt('Дата:', task.date) || '';
+          const desc = prompt('Описание:', task.desc) || '';
+          task.title = title; task.date = date; task.desc = desc;
+          saveState(); render();
+        }
+        return;
+      }
+      if (e.target.closest('[data-del]')) {
+        if (confirm('Удалить задачу?')) {
+          obj.tasks = obj.tasks.filter(t => t.id !== id);
+          saveState(); render();
+        }
+        return;
+      }
     };
   });
 }
 
 /* ---------- Навигация ---------- */
 function goBack() {
+  if (view.level === 'tasks') {
+    view.level = 'objects';
+    view.objectId = null;
+    render();
+    return;
+  }
+  if (view.level === 'objects') {
+    view.level = 'categories';
+    view.categoryId = null;
+    render();
+    return;
+  }
   if (view.level === 'categories') {
     view.level = 'workspace';
     render();
