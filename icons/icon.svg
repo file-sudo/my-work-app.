@@ -1,1 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bgGrad" cx="50%" cy="45%" r="55%">
+      <stop offset="0%" stop-color="#b31b2b"/>
+      <stop offset="100%" stop-color="#7a0f1a"/>
+    </radialGradient>
+    <linearGradient id="catGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ff4d5e"/>
+      <stop offset="100%" stop-color="#d9263a"/>
+    </linearGradient>
+  </defs>
 
+  <!-- Бордовый круг -->
+  <circle cx="256" cy="256" r="230" fill="url(#bgGrad)"/>
+  <circle cx="256" cy="256" r="230" fill="none" stroke="#5c0a12" stroke-width="6"/>
+
+  <!-- Морда кота -->
+  <g fill="url(#catGrad)">
+    <!-- Уши -->
+    <polygon points="165,195 200,110 235,180"/>
+    <polygon points="347,195 312,110 277,180"/>
+
+    <!-- Голова (треугольная) -->
+    <path d="M256,135
+             L 360,215
+             C 350,275 320,315 256,370
+             C 192,315 162,275 152,215
+             Z"/>
+
+    <!-- Усы слева -->
+    <path d="M200,250 L115,225
+             M200,262 L110,262
+             M200,274 L115,300"
+          stroke="url(#catGrad)" stroke-width="6" stroke-linecap="round" fill="none"/>
+
+    <!-- Усы справа -->
+    <path d="M312,250 L397,225
+             M312,262 L402,262
+             M312,274 L397,300"
+          stroke="url(#catGrad)" stroke-width="6" stroke-linecap="round" fill="none"/>
+
+    <!-- Нос -->
+    <polygon points="256,300 242,282 270,282"/>
+  </g>
+
+  <!-- Глаза (вырезы) -->
+  <circle cx="215" cy="235" r="9" fill="#7a0f1a"/>
+  <circle cx="297" cy="235" r="9" fill="#7a0f1a"/>
+</svg>
