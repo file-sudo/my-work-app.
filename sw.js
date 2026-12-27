@@ -1,5 +1,5 @@
 /* Service Worker для офлайн-режима */
-const CACHE_NAME = 'my-work-v21';
+const CACHE_NAME = 'my-work-v22';
 const ASSETS = [
   './',
   './index.html',
