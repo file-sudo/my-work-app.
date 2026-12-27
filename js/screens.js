@@ -96,6 +96,57 @@ function renderCategories() {
   `;
 }
 
+function renderObjects() {
+  const cat = getCategory(view.categoryId);
+  if (!cat) return '<div class="empty">Категория не найдена</div>';
+
+  const objs = cat.objects.map(obj => `
+    <div class="card" data-obj="${obj.id}">
+      <div class="card-main">
+        <div class="card-title">${esc(obj.name)}</div>
+        <div class="card-sub">${obj.tasks.length} задач · ${obj.tasks.filter(t=>!t.done).length} активных</div>
+      </div>
+      <div class="actions">
+        <button class="act" data-edit>✎</button>
+        <button class="act del" data-del>🗑</button>
+      </div>
+    </div>
+  `).join('');
+
+  return `
+    <div class="list-wrap">
+      ${objs || '<div class="empty">Нет объектов</div>'}
+      <button class="list-btn" id="btnAddObj">Добавить объект</button>
+    </div>
+  `;
+}
+
+function renderTasksList() {
+  const obj = getObject(view.categoryId, view.objectId);
+  if (!obj) return '<div class="empty">Объект не найден</div>';
+
+  const tasks = obj.tasks.map(task => `
+    <div class="card" data-task="${task.id}">
+      <div class="checkbox ${task.done ? 'done' : ''}" data-toggle>${task.done ? '✓' : ''}</div>
+      <div class="card-main">
+        <div class="card-title task-title ${task.done ? 'done' : ''}">${esc(task.title)}</div>
+        <div class="card-sub">${esc(task.date || '')}${task.desc ? ' · ' + esc(task.desc) : ''}</div>
+      </div>
+      <div class="actions">
+        <button class="act" data-edit>✎</button>
+        <button class="act del" data-del>🗑</button>
+      </div>
+    </div>
+  `).join('');
+
+  return `
+    <div class="list-wrap">
+      ${tasks || '<div class="empty">Нет задач</div>'}
+      <button class="list-btn" id="btnAddTask">Добавить задачу</button>
+    </div>
+  `;
+}
+
 function renderTasksAnalytics() {
   const total = state.categories.reduce((s,c)=>s+countTasks(c),0);
   const done = state.categories.reduce((s,c)=>s+c.objects.reduce((o,obj)=>o+obj.tasks.filter(t=>t.done).length,0),0);
