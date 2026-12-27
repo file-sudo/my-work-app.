@@ -62,12 +62,6 @@ html, body {
   padding: 14px 14px 8px;
 }
 
-.topbar-logo {
-  width: 34px;
-  height: 34px;
-  flex-shrink: 0;
-}
-
 .topbar-title {
   font-size: 20px;
   font-weight: 800;
@@ -96,16 +90,20 @@ html, body {
   transform: scale(0.95);
 }
 
-/* ================= ХЛЕБНЫЕ КРОШКИ ================= */
+/* ================= ХЛЕБНЫЕ КРОШКИ (компактные) ================= */
 .crumbs {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   padding: 0 14px 10px;
   font-size: 12px;
   color: var(--muted);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
+.crumbs::-webkit-scrollbar { display: none; }
+
 .crumb {
   border: 0;
   background: transparent;
@@ -114,6 +112,8 @@ html, body {
   cursor: pointer;
   padding: 2px 4px;
   border-radius: 6px;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 .crumb:hover { background: var(--card2); }
 .crumb.current {
@@ -124,6 +124,7 @@ html, body {
 .crumb-sep {
   opacity: 0.5;
   font-size: 12px;
+  flex-shrink: 0;
 }
 
 /* ================= ПОИСК ================= */
@@ -369,19 +370,35 @@ html, body {
 
 .toast.show { opacity: 1; }
 
-/* ================= СПЕЦИАЛЬНЫЕ ЭКРАНЫ ================= */
+/* ================= SPLASH С РАСШИРЕНИЕМ КРУГА ================= */
 .splash {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   height: 100vh;
+  overflow: hidden;
+  background: var(--bg);
+}
+
+.splash-expand {
+  position: absolute;
+  width: 120px;
+  height: 120px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #b31b2b 0%, #7a0f1a 100%);
+  transform: scale(0);
+  opacity: 0;
+  animation: splashExpand 0.9s ease-in-out 0.8s forwards;
 }
 
 .splash-cat {
+  position: relative;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
-  animation: splashFadeIn 0.8s ease-out forwards;
+  animation: splashFadeIn 0.6s ease-out forwards;
 }
 
 .splash-logo-img {
@@ -395,13 +412,9 @@ html, body {
   100% { opacity: 1; transform: scale(1); }
 }
 
-.bottom-nav {
-  display: flex;
-  justify-content: space-around;
-  align-items: center;
-  padding: 10px 0;
-  background: var(--card);
-  border-top: 1px solid var(--border);
+@keyframes splashExpand {
+  0%   { transform: scale(0); opacity: 1; }
+  100% { transform: scale(12); opacity: 1; }
 }
 
 /* ================= ДОПОЛНИТЕЛЬНЫЕ СТИЛИ ДЛЯ ЭКРАНОВ ================= */
@@ -414,16 +427,6 @@ html, body {
 .tile-icon { font-size: 20px; opacity: .9; }
 .tile-name { font-size: 15px; font-weight: 700; margin-top: 10px; }
 .tile-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
-
-.summary { margin-top: 16px; display: flex; flex-direction: column; gap: 12px; }
-.summary-card { background: var(--card); border: 1px solid var(--border); border-radius: 18px;
-  padding: 16px 14px; display: flex; align-items: center; gap: 12px; cursor: pointer; }
-.summary-ico { width: 42px; height: 42px; border-radius: 12px; background: var(--card2);
-  display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
-.summary-main { flex: 1; }
-.summary-title { font-size: 15px; font-weight: 700; }
-.summary-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
-.summary-arrow { color: var(--muted); font-size: 18px; }
 
 .list-wrap { padding: 10px 14px 90px; }
 .list-btn { margin-top: 8px; width: 100%; height: 44px; border-radius: 14px; background: var(--accent);
@@ -496,7 +499,6 @@ html, body {
 .dash-sub { font-size: 12px; color: var(--muted); margin-top: 3px; }
 .arch-title { font-size: 13px; font-weight: 700; color: #fff; margin-bottom: 8px; }
 
-/* Плашка с датой — шире и в одну строку */
 .dash-pill {
   width: auto;
   min-width: 96px;
@@ -514,7 +516,7 @@ html, body {
   white-space: nowrap;
 }
 
-/* ================= ПАЛИТРА АКЦЕНТА В НАСТРОЙКАХ ================= */
+/* ================= ПАЛИТРА АКЦЕНТА ================= */
 .color-palette {
   display: flex;
   flex-wrap: wrap;
@@ -536,7 +538,6 @@ html, body {
   box-shadow: 0 0 0 2px var(--accent);
 }
 
-/* ================= ЭКРАН «ТЕМА И ЦВЕТА» ================= */
 .panel {
   display: flex;
   align-items: center;
