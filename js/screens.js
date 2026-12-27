@@ -1,13 +1,12 @@
 /* ================= РЕНДЕР ЭКРАНОВ ================= */
-/* Версия sw.js: my-work-v21 */
+/* Версия sw.js: my-work-v22 */
 
 function renderSplash() {
   return `
     <div class="splash">
       <div class="splash-expand"></div>
       <div class="splash-cat">
-        <img src="./icons/icon.svg" alt="Логотип" class="splash-logo-img"
-             onerror="this.src='${getIconDataUrl()}'">
+        <img src="${getCatIcon()}" alt="Логотип" class="splash-logo-img">
       </div>
     </div>
   `;
@@ -101,8 +100,10 @@ function renderAllObjects() {
   const items = [];
   state.categories.forEach(cat => {
     cat.objects.forEach(obj => {
-      items.push({ catId: cat.id, objId: obj.id, name: obj.name, catName: cat.name,
-        tasks: obj.tasks.length, active: obj.tasks.filter(t=>!t.done).length });
+      items.push({
+        catId: cat.id, objId: obj.id, name: obj.name, catName: cat.name,
+        tasks: obj.tasks.length, active: obj.tasks.filter(t=>!t.done).length
+      });
     });
   });
 
@@ -237,7 +238,7 @@ function renderTasksAnalytics() {
     const cPct = cTotal ? Math.round(cDone / cTotal * 100) : 0;
     return `
       <div class="an-row">
-        <div class="an-thumb"></div>
+        <div class="an-thumb"><img src="${getCatIcon()}" alt=""></div>
         <div class="an-lines">
           <div class="an-line-title">${esc(cat.name)}</div>
           <div class="line w80"></div>
@@ -439,7 +440,7 @@ function renderThemeSettings() {
           <div class="row-title">Цвет иконки</div>
           <div class="row-sub">Иконка приложения и splash</div>
         </div>
-        <div class="icon-preview"><img id="iconPreview" src="${getIconDataUrl()}" alt="Иконка"></div>
+        <div class="icon-preview"><img id="iconPreview" src="${getCatIcon()}" alt="Иконка"></div>
         <div class="color-palette">${iconDots}</div>
       </div>
     </div>
