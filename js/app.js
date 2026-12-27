@@ -2,7 +2,9 @@
 
 let view = { level: 'splash', categoryId: null, objectId: null };
 let currentTab = 'workspace';
-const tabsOrder = ['workspace', 'activeTasks', 'deadlines', 'archive', 'analytics', 'settings'];
+
+// «Настройки» исключены из свайп-навигации — вход только вручную
+const tabsOrder = ['workspace', 'activeTasks', 'deadlines', 'archive', 'analytics'];
 
 const appContent = document.getElementById('app-content');
 const appHeader = document.getElementById('app-header');
@@ -32,7 +34,11 @@ function render() {
   } else if (currentTab === 'archive') {
     content = renderArchive();
   } else if (currentTab === 'settings') {
-    content = renderSettings();
+    if (view.level === 'theme') {
+      content = renderThemeSettings();
+    } else {
+      content = renderSettings();
+    }
   }
 
   appContent.innerHTML = content;
@@ -62,6 +68,10 @@ function getHeader() {
   }
   else if (view.level === 'tasks') {
     title = getObject(view.categoryId, view.objectId)?.name || '';
+    showBack = true;
+  }
+  else if (view.level === 'theme') {
+    title = 'Тема и цвета';
     showBack = true;
   }
   else if (currentTab !== 'workspace') { showBack = true; }
@@ -125,7 +135,19 @@ function bindContent() {
     saveSettings(); render();
   };
 
-  // Тумблер темы
+  // Переход в «Тема и цвета»
+  document.querySelectorAll('[data-settings-tab]').forEach(el => {
+    el.onclick = () => {
+      const tab = el.getAttribute('data-settings-tab');
+      if (tab === 'theme') {
+        view.level = 'theme';
+        currentTab = 'settings';
+        render();
+      }
+    };
+  });
+
+  // Тумблер темы (внутри подраздела)
   const themeRow = document.getElementById('themeRow');
   if (themeRow) themeRow.onclick = () => {
     settings.theme = settings.theme === 'light' ? 'dark' : 'light';
@@ -134,7 +156,7 @@ function bindContent() {
     render();
   };
 
-  // Палитра акцента
+  // Палитра акцента (внутри подраздела)
   document.querySelectorAll('[data-accent]').forEach(btn => {
     btn.onclick = (e) => {
       e.stopPropagation();
@@ -153,6 +175,9 @@ function bindContent() {
         view.categoryId = null;
         view.objectId = null;
         currentTab = 'workspace';
+      } else if (tab === 'settings') {
+        view.level = 'workspace';
+        currentTab = 'settings';
       } else {
         view.level = 'workspace';
         currentTab = tab;
@@ -254,6 +279,11 @@ function bindContent() {
 
 /* ---------- Навигация ---------- */
 function goBack() {
+  if (view.level === 'theme') {
+    view.level = 'workspace';
+    render();
+    return;
+  }
   if (view.level === 'tasks') {
     view.level = 'objects';
     view.objectId = null;
