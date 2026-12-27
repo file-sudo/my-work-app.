@@ -152,6 +152,24 @@ function renderTasksAnalytics() {
   const done = state.categories.reduce((s,c)=>s+c.objects.reduce((o,obj)=>o+obj.tasks.filter(t=>t.done).length,0),0);
   const active = total - done;
   const pct = total ? Math.round(done / total * 100) : 0;
+
+  const rows = state.categories.map(cat => {
+    const cTotal = countTasks(cat);
+    const cDone = cat.objects.reduce((o,obj)=>o+obj.tasks.filter(t=>t.done).length,0);
+    const cPct = cTotal ? Math.round(cDone / cTotal * 100) : 0;
+    return `
+      <div class="an-row">
+        <div class="an-thumb"></div>
+        <div class="an-lines">
+          <div class="an-line-title">${esc(cat.name)}</div>
+          <div class="line w80"></div>
+          <div class="line w55"></div>
+        </div>
+        <div class="an-pill">${cPct}%</div>
+      </div>
+    `;
+  }).join('');
+
   return `
     <div class="an-wrap">
       <div class="ring" style="background: conic-gradient(var(--accent) 0 ${pct}%, var(--card2) ${pct}% 100%)">
@@ -166,48 +184,96 @@ function renderTasksAnalytics() {
         <div class="stat"><div class="stat-num">${active}</div><div class="stat-lbl">Осталось</div></div>
       </div>
       <div class="an-section-title">По категориям</div>
-      ${state.categories.map(cat => `
-        <div class="an-row">
-          <div class="an-thumb"></div>
-          <div class="an-lines"><div class="line w80"></div><div class="line w55"></div></div>
-          <div class="an-pill"></div>
-        </div>
-      `).join('')}
+      ${rows || '<div class="empty">Нет данных</div>'}
     </div>
   `;
 }
 
 function renderDeadlines() {
+  // Собираем все задачи с датой
+  const items = [];
+  state.categories.forEach(cat => {
+    cat.objects.forEach(obj => {
+      obj.tasks.forEach(task => {
+        if (task.date) {
+          items.push({
+            title: task.title,
+            date: task.date,
+            done: task.done,
+            cat: cat.name,
+            obj: obj.name
+          });
+        }
+      });
+    });
+  });
+
+  // Сортировка по дате
+  items.sort((a,b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+
+  const activeItems = items.filter(i => !i.done);
+  const rows = activeItems.slice(0, 20).map(item => `
+    <div class="dash-row">
+      <div class="dash-circle ${item.done ? 'done' : ''}"></div>
+      <div class="dash-lines">
+        <div class="dash-title">${esc(item.title)}</div>
+        <div class="dash-sub">${esc(item.date)} · ${esc(item.cat)} / ${esc(item.obj)}</div>
+      </div>
+      <div class="dash-pill">${esc(item.date)}</div>
+    </div>
+  `).join('');
+
   return `
     <div class="dash-wrap">
       <div class="dash-card">
         <div class="dash-block"></div>
-        <div class="dash-lines"><div class="line w80"></div><div class="line w55"></div></div>
-        <div class="dash-pill"></div>
-      </div>
-      ${Array(5).fill(`
-        <div class="dash-row">
-          <div class="dash-circle"></div>
-          <div class="dash-lines"><div class="line w80"></div><div class="line w55"></div></div>
-          <div class="dash-pill"></div>
+        <div class="dash-lines">
+          <div class="dash-title">Ближайшие сроки</div>
+          <div class="dash-sub">${activeItems.length} активных задач с датой</div>
         </div>
-      `).join('')}
+        <div class="dash-pill">${activeItems.length}</div>
+      </div>
+      ${rows || '<div class="empty">Нет задач с датами</div>'}
     </div>
   `;
 }
 
 function renderArchive() {
+  // Собираем выполненные задачи
+  const items = [];
+  state.categories.forEach(cat => {
+    cat.objects.forEach(obj => {
+      obj.tasks.forEach(task => {
+        if (task.done) {
+          items.push({
+            title: task.title,
+            date: task.date || '',
+            desc: task.desc || '',
+            cat: cat.name,
+            obj: obj.name
+          });
+        }
+      });
+    });
+  });
+
+  const cards = items.map(item => `
+    <div class="arch-card">
+      <div class="arch-icon">✅</div>
+      <div class="arch-lines">
+        <div class="arch-title">${esc(item.title)}</div>
+        <div class="arch-line w80"></div>
+        <div class="arch-line w55"></div>
+      </div>
+      <div class="arch-date">${esc(item.date)}</div>
+    </div>
+  `).join('');
+
   return `
     <div class="archive-grid">
-      ${Array(8).fill(`
-        <div class="arch-card">
-          <div class="arch-icon">✅</div>
-          <div class="arch-lines"><div class="arch-line w80"></div><div class="arch-line w55"></div></div>
-          <div class="arch-date">12.11.2026</div>
-        </div>
-      `).join('')}
+      ${cards || '<div class="empty">Пока ничего не выполнено</div>'}
     </div>
-    <div class="arch-footer">Всего в архиве: 8 задач</div>
+    <div class="arch-footer">Всего в архиве: ${items.length} задач</div>
   `;
 }
 
