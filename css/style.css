@@ -15,7 +15,6 @@
   --wave2: #5a46a8;
 }
 
-/* Светлая тема (для будущего переключателя) */
 body.light {
   --bg: #f4f5f9;
   --card: #ffffff;
@@ -207,7 +206,6 @@ html, body {
   color: var(--text);
 }
 
-/* Чекбокс задачи */
 .checkbox {
   width: 26px;
   height: 26px;
@@ -376,7 +374,6 @@ html, body {
 .toast.show { opacity: 1; }
 
 /* ================= СПЕЦИАЛЬНЫЕ ЭКРАНЫ ================= */
-/* Splash */
 .splash {
   display: flex;
   flex-direction: column;
@@ -386,7 +383,6 @@ html, body {
   gap: 20px;
 }
 
-/* Нижняя навигация (на будущее) */
 .bottom-nav {
   display: flex;
   justify-content: space-around;
