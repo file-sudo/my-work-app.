@@ -1,5 +1,5 @@
 /* ================= ЛОГИКА ПРИЛОЖЕНИЯ ================= */
-/* Версия sw.js: my-work-v20 */
+/* Версия sw.js: my-work-v21 */
 
 let view = { level: 'splash', categoryId: null, objectId: null, placeholderTitle: '' };
 let currentTab = 'workspace';
@@ -66,10 +66,7 @@ function openModal({ title, fields = [], confirmText = 'Сохранить', can
     };
 
     cancelBtn.onclick = () => finish(null);
-    confirmBtn.onclick = () => {
-      const values = fields.map((f, i) => inputs[i].value.trim());
-      finish(values);
-    };
+    confirmBtn.onclick = () => finish(fields.map((f, i) => inputs[i].value.trim()));
     bg.onclick = (e) => { if (e.target === bg) finish(null); };
     inputs[0]?.focus();
   });
@@ -108,14 +105,9 @@ function confirmModal(message, danger = true) {
 /* ---------- Рендер ---------- */
 function render() {
   appHeader.innerHTML = getHeader();
-
   let content = '';
-  if (view.level === 'splash') {
-    content = renderSplash();
-  } else {
-    content = renderCrumbs() + getContent();
-  }
-
+  if (view.level === 'splash') content = renderSplash();
+  else content = renderCrumbs() + getContent();
   appContent.innerHTML = content;
   bindHeader();
   bindContent();
@@ -139,37 +131,27 @@ function getContent() {
   return '';
 }
 
-/* ---------- Шапка ---------- */
 function getHeader() {
   if (view.level === 'splash') return '';
 
   const titleMap = {
-    workspace: 'Моя работа',
-    activeTasks: 'Задачи',
-    analytics: 'Аналитика',
-    deadlines: 'Дедлайны',
-    archive: 'Архив',
-    settings: 'Настройки'
+    workspace: 'Моя работа', activeTasks: 'Задачи', analytics: 'Аналитика',
+    deadlines: 'Дедлайны', archive: 'Архив', settings: 'Настройки'
   };
 
   let title = titleMap[currentTab] || 'Моя работа';
-
   if (view.level === 'categories') title = 'Категории';
   else if (view.level === 'objects') title = getCategory(view.categoryId)?.name || '';
   else if (view.level === 'tasks') title = getObject(view.categoryId, view.objectId)?.name || '';
   else if (view.level === 'theme') title = 'Тема и цвета';
   else if (view.level === 'placeholder') title = view.placeholderTitle || 'Скоро';
 
-  return `
-    <div class="topbar">
-      <div class="topbar-title">${esc(title)}</div>
-    </div>
-  `;
+  return `<div class="topbar"><div class="topbar-title">${esc(title)}</div></div>`;
 }
 
 function bindHeader() {}
 
-/* ---------- Привязка обработчиков ---------- */
+/* ---------- Привязка ---------- */
 function bindContent() {
   document.querySelectorAll('[data-crumb]').forEach(el => {
     el.onclick = () => {
@@ -193,7 +175,7 @@ function bindContent() {
         view = { level: 'theme', categoryId: null, objectId: null, placeholderTitle: '' };
         currentTab = 'settings';
       } else if (action === 'placeholder') {
-        // остаёмся на текущей заглушке
+        // остаёмся
       } else {
         view = { level: 'workspace', categoryId: null, objectId: null, placeholderTitle: '' };
         currentTab = action;
@@ -212,8 +194,7 @@ function bindContent() {
     });
     if (!res || !res[0]) return;
     state.categories.push({ id: uid(), name: res[0], objects: [] });
-    saveState(); render();
-    showToast('Категория добавлена');
+    saveState(); render(); showToast('Категория добавлена');
   };
 
   const btnObj = document.getElementById('btnAddObj');
@@ -228,8 +209,7 @@ function bindContent() {
     const cat = getCategory(view.categoryId);
     if (cat) {
       cat.objects.push({ id: uid(), name: res[0], tasks: [] });
-      saveState(); render();
-      showToast('Объект добавлен');
+      saveState(); render(); showToast('Объект добавлен');
     }
   };
 
@@ -249,29 +229,21 @@ function bindContent() {
     const obj = getObject(view.categoryId, view.objectId);
     if (obj) {
       obj.tasks.push({ id: uid(), title: res[0], date: res[1] || '', desc: res[2] || '', done: false });
-      saveState(); render();
-      showToast('Задача добавлена');
+      saveState(); render(); showToast('Задача добавлена');
     }
   };
 
   document.querySelectorAll('[data-settings-tab]').forEach(el => {
     el.onclick = () => {
-      const tab = el.getAttribute('data-settings-tab');
-      if (tab === 'theme') {
-        view.level = 'theme';
-        currentTab = 'settings';
-        render();
+      if (el.getAttribute('data-settings-tab') === 'theme') {
+        view.level = 'theme'; currentTab = 'settings'; render();
       }
     };
   });
 
   document.querySelectorAll('[data-placeholder]').forEach(el => {
     el.onclick = () => {
-      const map = {
-        updates: 'Обновления',
-        bug: 'Сообщение о баге',
-        feedback: 'Отзыв'
-      };
+      const map = { updates: 'Обновления', bug: 'Сообщение о баге', feedback: 'Отзыв' };
       const key = el.getAttribute('data-placeholder');
       view.level = 'placeholder';
       view.placeholderTitle = map[key] || 'Скоро';
@@ -298,15 +270,24 @@ function bindContent() {
     };
   });
 
+  document.querySelectorAll('[data-icon-color]').forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      settings.iconColor = btn.getAttribute('data-icon-color');
+      saveSettings();
+      const preview = document.getElementById('iconPreview');
+      if (preview) preview.src = getIconDataUrl();
+      showToast('Цвет иконки обновлён');
+      render();
+    };
+  });
+
   const exportRow = document.getElementById('exportRow');
   if (exportRow) exportRow.onclick = () => {
-    const dataStr = JSON.stringify(state, null, 2);
-    const blob = new Blob([dataStr], { type: 'application/json' });
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    a.href = url;
-    a.download = 'my-work-backup.json';
-    a.click();
+    a.href = url; a.download = 'my-work-backup.json'; a.click();
     URL.revokeObjectURL(url);
     showToast('Экспорт готов');
   };
@@ -314,8 +295,7 @@ function bindContent() {
   const importRow = document.getElementById('importRow');
   if (importRow) importRow.onclick = () => {
     const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'application/json';
+    input.type = 'file'; input.accept = 'application/json';
     input.onchange = (e) => {
       const file = e.target.files[0];
       if (!file) return;
@@ -324,16 +304,9 @@ function bindContent() {
         try {
           const data = JSON.parse(ev.target.result);
           if (data && data.categories) {
-            state = data;
-            saveState();
-            render();
-            showToast('Данные импортированы');
-          } else {
-            showToast('Некорректный файл');
-          }
-        } catch (err) {
-          showToast('Ошибка чтения файла');
-        }
+            state = data; saveState(); render(); showToast('Данные импортированы');
+          } else showToast('Некорректный файл');
+        } catch (err) { showToast('Ошибка чтения файла'); }
       };
       reader.readAsText(file);
     };
@@ -344,16 +317,11 @@ function bindContent() {
     el.onclick = () => {
       const tab = el.getAttribute('data-tab');
       if (tab === 'categories') {
-        view.level = 'categories';
-        view.categoryId = null;
-        view.objectId = null;
-        currentTab = 'workspace';
+        view.level = 'categories'; view.categoryId = null; view.objectId = null; currentTab = 'workspace';
       } else if (tab === 'settings') {
-        view.level = 'workspace';
-        currentTab = 'settings';
+        view.level = 'workspace'; currentTab = 'settings';
       } else {
-        view.level = 'workspace';
-        currentTab = tab;
+        view.level = 'workspace'; currentTab = tab;
       }
       render();
     };
@@ -376,15 +344,11 @@ function bindContent() {
         const ok = await confirmModal('Удалить категорию?');
         if (ok) {
           state.categories = state.categories.filter(c => c.id !== id);
-          saveState(); render();
-          showToast('Категория удалена');
+          saveState(); render(); showToast('Категория удалена');
         }
         return;
       }
-      view.level = 'objects';
-      view.categoryId = id;
-      view.objectId = null;
-      render();
+      view.level = 'objects'; view.categoryId = id; view.objectId = null; render();
     };
   });
 
@@ -408,14 +372,11 @@ function bindContent() {
         const ok = await confirmModal('Удалить объект?');
         if (ok) {
           cat.objects = cat.objects.filter(o => o.id !== id);
-          saveState(); render();
-          showToast('Объект удалён');
+          saveState(); render(); showToast('Объект удалён');
         }
         return;
       }
-      view.level = 'tasks';
-      view.objectId = id;
-      render();
+      view.level = 'tasks'; view.objectId = id; render();
     };
   });
 
@@ -428,9 +389,7 @@ function bindContent() {
       if (!task) return;
 
       if (e.target.closest('[data-toggle]')) {
-        task.done = !task.done;
-        saveState(); render();
-        return;
+        task.done = !task.done; saveState(); render(); return;
       }
       if (e.target.closest('[data-edit]')) {
         const res = await openModal({
@@ -443,9 +402,7 @@ function bindContent() {
           confirmText: 'Сохранить'
         });
         if (res && res[0]) {
-          task.title = res[0];
-          task.date = res[1] || '';
-          task.desc = res[2] || '';
+          task.title = res[0]; task.date = res[1] || ''; task.desc = res[2] || '';
           saveState(); render();
         }
         return;
@@ -454,8 +411,7 @@ function bindContent() {
         const ok = await confirmModal('Удалить задачу?');
         if (ok) {
           obj.tasks = obj.tasks.filter(t => t.id !== id);
-          saveState(); render();
-          showToast('Задача удалена');
+          saveState(); render(); showToast('Задача удалена');
         }
         return;
       }
@@ -466,34 +422,15 @@ function bindContent() {
 /* ---------- Навигация ---------- */
 function goBack() {
   if (view.level === 'theme' || view.level === 'placeholder') {
-    view.level = 'workspace';
-    currentTab = 'settings';
-    render();
-    return;
+    view.level = 'workspace'; currentTab = 'settings'; render(); return;
   }
-  if (view.level === 'tasks') {
-    view.level = 'objects';
-    view.objectId = null;
-    render();
-    return;
-  }
-  if (view.level === 'objects') {
-    view.level = 'categories';
-    view.categoryId = null;
-    render();
-    return;
-  }
-  if (view.level === 'categories') {
-    view.level = 'workspace';
-    render();
-    return;
-  }
-  currentTab = 'workspace';
-  view.level = 'workspace';
-  render();
+  if (view.level === 'tasks') { view.level = 'objects'; view.objectId = null; render(); return; }
+  if (view.level === 'objects') { view.level = 'categories'; view.categoryId = null; render(); return; }
+  if (view.level === 'categories') { view.level = 'workspace'; render(); return; }
+  currentTab = 'workspace'; view.level = 'workspace'; render();
 }
 
-/* ---------- Свайпы: только «назад» ---------- */
+/* ---------- Свайпы ---------- */
 let touchStartX = 0, touchStartY = 0, touchActive = false;
 
 window.addEventListener('touchstart', (e) => {
@@ -508,18 +445,15 @@ window.addEventListener('touchend', (e) => {
   touchActive = false;
   const dx = e.changedTouches[0].clientX - touchStartX;
   const dy = e.changedTouches[0].clientY - touchStartY;
-
   if (Math.abs(dx) < Math.abs(dy) || Math.abs(dx) < 60) return;
-
-  if (dx < 0 && view.level !== 'splash') {
-    goBack();
-  }
+  if (dx < 0 && view.level !== 'splash') goBack();
 }, { passive: true });
 
 /* ---------- Старт ---------- */
 function init() {
   document.body.classList.toggle('light', settings.theme === 'light');
   document.documentElement.style.setProperty('--accent', settings.accent);
+  document.documentElement.style.setProperty('--icon-color', settings.iconColor || '#b31b2b');
 
   view = { level: 'splash', categoryId: null, objectId: null, placeholderTitle: '' };
   render();
@@ -533,7 +467,7 @@ function init() {
 
 init();
 
-/* ---------- Регистрация Service Worker ---------- */
+/* ---------- Service Worker ---------- */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(console.warn);
