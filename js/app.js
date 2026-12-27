@@ -1,5 +1,5 @@
 /* ================= ЛОГИКА ПРИЛОЖЕНИЯ ================= */
-/* Версия sw.js: my-work-v21 */
+/* Версия sw.js: my-work-v22 */
 
 let view = { level: 'splash', categoryId: null, objectId: null, placeholderTitle: '' };
 let currentTab = 'workspace';
@@ -284,8 +284,9 @@ function bindContent() {
       e.stopPropagation();
       settings.iconColor = btn.getAttribute('data-icon-color');
       saveSettings();
+      updateFavicon();
       const preview = document.getElementById('iconPreview');
-      if (preview) preview.src = getIconDataUrl();
+      if (preview) preview.src = getCatIcon();
       showToast('Цвет иконки обновлён');
       render();
     };
@@ -474,6 +475,8 @@ function init() {
   document.documentElement.style.setProperty('--accent', settings.accent);
   document.documentElement.style.setProperty('--block', settings.blockColor || '#4b3a9e');
   document.documentElement.style.setProperty('--icon-color', settings.iconColor || '#b31b2b');
+
+  updateFavicon();
 
   view = { level: 'splash', categoryId: null, objectId: null, placeholderTitle: '' };
   render();
