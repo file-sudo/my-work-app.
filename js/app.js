@@ -1,49 +1,43 @@
 /* ================= ЛОГИКА ПРИЛОЖЕНИЯ ================= */
-/* Версия sw.js: my-work-v15 */
+/* Версия sw.js: my-work-v19 */
 
 let view = { level: 'splash', categoryId: null, objectId: null };
 let currentTab = 'workspace';
-
-// «Настройки» исключены из свайп-навигации — вход только вручную
-const tabsOrder = ['workspace', 'activeTasks', 'deadlines', 'archive', 'analytics'];
 
 const appContent = document.getElementById('app-content');
 const appHeader = document.getElementById('app-header');
 
 /* ---------- Рендер ---------- */
 function render() {
-  appHeader.innerHTML = getHeader() + renderCrumbs();
+  appHeader.innerHTML = getHeader();
   bindHeader();
 
   let content = '';
   if (view.level === 'splash') {
     content = renderSplash();
-  } else if (view.level === 'categories') {
-    content = renderCategories();
-  } else if (view.level === 'objects') {
-    content = renderObjects();
-  } else if (view.level === 'tasks') {
-    content = renderTasksList();
-  } else if (currentTab === 'workspace') {
-    content = renderWorkspace();
-  } else if (currentTab === 'activeTasks') {
-    content = renderActiveTasks();
-  } else if (currentTab === 'analytics') {
-    content = renderTasksAnalytics();
-  } else if (currentTab === 'deadlines') {
-    content = renderDeadlines();
-  } else if (currentTab === 'archive') {
-    content = renderArchive();
-  } else if (currentTab === 'settings') {
-    if (view.level === 'theme') {
-      content = renderThemeSettings();
-    } else {
-      content = renderSettings();
-    }
+  } else {
+    content = renderCrumbs() + getContent();
   }
 
   appContent.innerHTML = content;
   bindContent();
+}
+
+function getContent() {
+  if (view.level === 'categories') return renderCategories();
+  if (view.level === 'objects') return renderObjects();
+  if (view.level === 'tasks') return renderTasksList();
+
+  if (currentTab === 'workspace') return renderWorkspace();
+  if (currentTab === 'activeTasks') return renderActiveTasks();
+  if (currentTab === 'analytics') return renderTasksAnalytics();
+  if (currentTab === 'deadlines') return renderDeadlines();
+  if (currentTab === 'archive') return renderArchive();
+  if (currentTab === 'settings') {
+    if (view.level === 'theme') return renderThemeSettings();
+    return renderSettings();
+  }
+  return '';
 }
 
 /* ---------- Шапка ---------- */
@@ -60,38 +54,20 @@ function getHeader() {
   };
 
   let title = titleMap[currentTab] || 'Моя работа';
-  let showBack = false;
 
-  if (view.level === 'categories') { title = 'Мои категории'; showBack = true; }
-  else if (view.level === 'objects') {
-    title = getCategory(view.categoryId)?.name || '';
-    showBack = true;
-  }
-  else if (view.level === 'tasks') {
-    title = getObject(view.categoryId, view.objectId)?.name || '';
-    showBack = true;
-  }
-  else if (view.level === 'theme') {
-    title = 'Тема и цвета';
-    showBack = true;
-  }
-  else if (currentTab !== 'workspace') { showBack = true; }
-
-  const showBackButton = showBack && !settings.swipeNav;
+  if (view.level === 'categories') title = 'Категории';
+  else if (view.level === 'objects') title = getCategory(view.categoryId)?.name || '';
+  else if (view.level === 'tasks') title = getObject(view.categoryId, view.objectId)?.name || '';
+  else if (view.level === 'theme') title = 'Тема и цвета';
 
   return `
     <div class="topbar">
-      ${showBackButton ? '<button class="icon-btn" id="btnBack">←</button>' : ''}
       <div class="topbar-title">${title}</div>
     </div>
   `;
 }
 
 function bindHeader() {
-  const back = document.getElementById('btnBack');
-  if (back) back.onclick = goBack;
-
-  // Клики по хлебным крошкам
   document.querySelectorAll('[data-crumb]').forEach(el => {
     el.onclick = () => {
       const action = el.getAttribute('data-crumb');
@@ -159,14 +135,6 @@ function bindContent() {
     }
   };
 
-  // Тумблер свайпов
-  const swipeRow = document.getElementById('swipeRow');
-  if (swipeRow) swipeRow.onclick = () => {
-    settings.swipeNav = !settings.swipeNav;
-    saveSettings(); render();
-  };
-
-  // Переход в «Тема и цвета»
   document.querySelectorAll('[data-settings-tab]').forEach(el => {
     el.onclick = () => {
       const tab = el.getAttribute('data-settings-tab');
@@ -178,7 +146,6 @@ function bindContent() {
     };
   });
 
-  // Тумблер темы
   const themeRow = document.getElementById('themeRow');
   if (themeRow) themeRow.onclick = () => {
     settings.theme = settings.theme === 'light' ? 'dark' : 'light';
@@ -187,7 +154,6 @@ function bindContent() {
     render();
   };
 
-  // Палитра акцента
   document.querySelectorAll('[data-accent]').forEach(btn => {
     btn.onclick = (e) => {
       e.stopPropagation();
@@ -198,7 +164,6 @@ function bindContent() {
     };
   });
 
-  // Экспорт JSON
   const exportRow = document.getElementById('exportRow');
   if (exportRow) exportRow.onclick = () => {
     const dataStr = JSON.stringify(state, null, 2);
@@ -211,7 +176,6 @@ function bindContent() {
     URL.revokeObjectURL(url);
   };
 
-  // Импорт JSON
   const importRow = document.getElementById('importRow');
   if (importRow) importRow.onclick = () => {
     const input = document.createElement('input');
@@ -256,15 +220,6 @@ function bindContent() {
         view.level = 'workspace';
         currentTab = tab;
       }
-      render();
-    };
-  });
-
-  document.querySelectorAll('[data-summary]').forEach(el => {
-    el.onclick = () => {
-      const tab = el.getAttribute('data-summary');
-      currentTab = tab;
-      view.level = 'workspace';
       render();
     };
   });
@@ -380,21 +335,10 @@ function goBack() {
   render();
 }
 
-function switchTab(direction) {
-  const idx = tabsOrder.indexOf(currentTab);
-  let next = idx + direction;
-  if (next < 0) next = tabsOrder.length - 1;
-  if (next >= tabsOrder.length) next = 0;
-  currentTab = tabsOrder[next];
-  view.level = 'workspace';
-  render();
-}
-
-/* ---------- Свайпы ---------- */
+/* ---------- Свайпы: только «назад» (справа налево) ---------- */
 let touchStartX = 0, touchStartY = 0, touchActive = false;
 
 window.addEventListener('touchstart', (e) => {
-  if (!settings.swipeNav) return;
   if (e.touches.length !== 1) return;
   touchStartX = e.touches[0].clientX;
   touchStartY = e.touches[0].clientY;
@@ -409,13 +353,10 @@ window.addEventListener('touchend', (e) => {
 
   if (Math.abs(dx) < Math.abs(dy) || Math.abs(dx) < 60) return;
 
-  if (view.level !== 'workspace' && view.level !== 'splash') {
-    if (dx < 0) goBack();
-    return;
+  // Свайп справа налево = назад
+  if (dx < 0 && view.level !== 'splash') {
+    goBack();
   }
-
-  if (dx < 0) switchTab(1);
-  else switchTab(-1);
 }, { passive: true });
 
 /* ---------- Старт ---------- */
@@ -430,7 +371,7 @@ function init() {
     view.level = 'workspace';
     currentTab = 'workspace';
     render();
-  }, 1500);
+  }, 2000);
 }
 
 init();
