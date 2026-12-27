@@ -208,8 +208,6 @@ html, body {
 .an-row { display: flex; align-items: center; gap: 10px; padding: 10px 0; }
 .an-thumb { width: 40px; height: 40px; border-radius: 10px; background: var(--block); flex-shrink: 0; }
 .an-lines { flex: 1; }
-
-/* ИСПРАВЛЕНО: плашка процента */
 .an-pill {
   min-width: 70px;
   width: auto;
