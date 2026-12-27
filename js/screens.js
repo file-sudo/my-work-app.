@@ -24,6 +24,8 @@ function renderCrumbs() {
     const cat = getCategory(view.categoryId);
     parts.push({ label: 'Категории', action: 'categories' });
     parts.push({ label: cat ? cat.name : '…', action: 'objects', current: true });
+  } else if (view.level === 'allObjects') {
+    parts.push({ label: 'Объекты', action: 'allObjects', current: true });
   } else if (view.level === 'tasks') {
     const cat = getCategory(view.categoryId);
     const obj = getObject(view.categoryId, view.objectId);
@@ -70,7 +72,7 @@ function renderWorkspace() {
           <div class="tile-icon">📁</div>
           <div><div class="tile-name">Категории</div><div class="tile-sub">${totalCats} категорий</div></div>
         </div>
-        <div class="tile" data-tab="workspace">
+        <div class="tile" data-tab="objects">
           <div class="tile-icon">🏠</div>
           <div><div class="tile-name">Объекты</div><div class="tile-sub">${totalObjs} объектов</div></div>
         </div>
@@ -91,6 +93,31 @@ function renderWorkspace() {
           <div><div class="tile-name">Настройки</div><div class="tile-sub">тема и цвета</div></div>
         </div>
       </div>
+    </div>
+  `;
+}
+
+function renderAllObjects() {
+  const items = [];
+  state.categories.forEach(cat => {
+    cat.objects.forEach(obj => {
+      items.push({ catId: cat.id, objId: obj.id, name: obj.name, catName: cat.name,
+        tasks: obj.tasks.length, active: obj.tasks.filter(t=>!t.done).length });
+    });
+  });
+
+  const rows = items.map(item => `
+    <div class="card" data-all-obj="${item.catId}:${item.objId}">
+      <div class="card-main">
+        <div class="card-title">${esc(item.name)}</div>
+        <div class="card-sub">${esc(item.catName)} · ${item.tasks} задач · ${item.active} активных</div>
+      </div>
+    </div>
+  `).join('');
+
+  return `
+    <div class="list-wrap">
+      ${rows || '<div class="empty">Нет объектов</div>'}
     </div>
   `;
 }
@@ -174,11 +201,8 @@ function renderActiveTasks() {
       obj.tasks.forEach(task => {
         if (!task.done) {
           items.push({
-            title: task.title,
-            date: task.date || '',
-            desc: task.desc || '',
-            cat: cat.name,
-            obj: obj.name
+            title: task.title, date: task.date || '',
+            desc: task.desc || '', cat: cat.name, obj: obj.name
           });
         }
       });
@@ -318,16 +342,6 @@ function renderArchive() {
   `;
 }
 
-const ACCENT_COLORS = [
-  { name: 'Фиолетовый', value: '#7c5cff' },
-  { name: 'Красный', value: '#e05a6a' },
-  { name: 'Синий', value: '#4a7dff' },
-  { name: 'Жёлто-зелёный', value: '#9bc53d' },
-  { name: 'Оранжевый', value: '#ff8a3d' },
-  { name: 'Бирюзовый', value: '#2ec4b6' },
-  { name: 'Розовый', value: '#e86bb0' }
-];
-
 function renderSettings() {
   return `
     <div class="settings-panels">
@@ -335,10 +349,6 @@ function renderSettings() {
         <div class="panel-icon">🎨</div>
         <div class="panel-text">Тема и цвета</div>
         <div class="row-arrow">›</div>
-      </div>
-      <div class="panel">
-        <div class="panel-icon">🗂</div>
-        <div class="panel-text">Рабочие пространства</div>
       </div>
     </div>
 
@@ -376,9 +386,15 @@ function renderSettings() {
 function renderThemeSettings() {
   const themeIsDark = settings.theme !== 'light';
 
-  const colorDots = ACCENT_COLORS.map(c => `
+  const accentDots = ACCENT_COLORS.map(c => `
     <button class="color-dot ${settings.accent === c.value ? 'active' : ''}"
             data-accent="${c.value}" title="${c.name}"
+            style="background:${c.value}"></button>
+  `).join('');
+
+  const blockDots = BLOCK_COLORS.map(c => `
+    <button class="color-dot ${settings.blockColor === c.value ? 'active' : ''}"
+            data-block-color="${c.value}" title="${c.name}"
             style="background:${c.value}"></button>
   `).join('');
 
@@ -403,9 +419,18 @@ function renderThemeSettings() {
         <div class="row-ico">🎯</div>
         <div class="row-main">
           <div class="row-title">Цвет акцента</div>
-          <div class="row-sub">Выбери один из 7 цветов</div>
+          <div class="row-sub">Кнопки, кольцо, плашки</div>
         </div>
-        <div class="color-palette">${colorDots}</div>
+        <div class="color-palette">${accentDots}</div>
+      </div>
+
+      <div class="row" style="flex-direction:column; align-items:flex-start; gap:12px;">
+        <div class="row-ico">🧱</div>
+        <div class="row-main">
+          <div class="row-title">Цвет панелей</div>
+          <div class="row-sub">Вкладки настроек, архив, миниатюры</div>
+        </div>
+        <div class="color-palette">${blockDots}</div>
       </div>
 
       <div class="row" style="flex-direction:column; align-items:flex-start; gap:12px;">
