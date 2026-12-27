@@ -36,39 +36,21 @@ function renderWorkspace() {
           <div class="tile-icon">🏠</div>
           <div><div class="tile-name">Объекты</div><div class="tile-sub">${totalObjs} объектов</div></div>
         </div>
-        <div class="tile" data-tab="tasks">
+        <div class="tile" data-tab="activeTasks">
           <div class="tile-icon">✅</div>
-          <div><div class="tile-name">Задачи</div><div class="tile-sub">${totalTasks} задач</div></div>
+          <div><div class="tile-name">Задачи</div><div class="tile-sub">${activeTasks} активных</div></div>
         </div>
         <div class="tile" data-tab="deadlines">
           <div class="tile-icon">⏰</div>
           <div><div class="tile-name">Сроки</div><div class="tile-sub">ближайшие даты</div></div>
         </div>
-        <div class="tile" data-tab="tasks">
+        <div class="tile" data-tab="analytics">
           <div class="tile-icon">📊</div>
-          <div><div class="tile-name">Аналитика</div><div class="tile-sub">скоро</div></div>
+          <div><div class="tile-name">Аналитика</div><div class="tile-sub">${totalTasks} задач</div></div>
         </div>
         <div class="tile" data-tab="settings">
           <div class="tile-icon">⚙️</div>
           <div><div class="tile-name">Настройки</div><div class="tile-sub">тема и цвета</div></div>
-        </div>
-      </div>
-      <div class="summary">
-        <div class="summary-card" data-summary="deadlines">
-          <div class="summary-ico">⏳</div>
-          <div class="summary-main">
-            <div class="summary-title">Ближайшие дедлайны</div>
-            <div class="summary-sub">задачи со сроком на этой неделе</div>
-          </div>
-          <div class="summary-arrow">›</div>
-        </div>
-        <div class="summary-card" data-summary="tasks">
-          <div class="summary-ico">🔥</div>
-          <div class="summary-main">
-            <div class="summary-title">Активные задачи</div>
-            <div class="summary-sub">${activeTasks} активных</div>
-          </div>
-          <div class="summary-arrow">›</div>
         </div>
       </div>
     </div>
@@ -147,6 +129,42 @@ function renderTasksList() {
   `;
 }
 
+/* Список всех активных задач (перенесённое с главного экрана) */
+function renderActiveTasks() {
+  const items = [];
+  state.categories.forEach(cat => {
+    cat.objects.forEach(obj => {
+      obj.tasks.forEach(task => {
+        if (!task.done) {
+          items.push({
+            id: task.id,
+            title: task.title,
+            date: task.date || '',
+            desc: task.desc || '',
+            cat: cat.name,
+            obj: obj.name
+          });
+        }
+      });
+    });
+  });
+
+  const rows = items.map(item => `
+    <div class="card">
+      <div class="card-main">
+        <div class="card-title">${esc(item.title)}</div>
+        <div class="card-sub">${esc(item.date || 'без даты')} · ${esc(item.cat)} / ${esc(item.obj)}</div>
+      </div>
+    </div>
+  `).join('');
+
+  return `
+    <div class="list-wrap">
+      ${rows || '<div class="empty">Активных задач нет</div>'}
+    </div>
+  `;
+}
+
 function renderTasksAnalytics() {
   const total = state.categories.reduce((s,c)=>s+countTasks(c),0);
   const done = state.categories.reduce((s,c)=>s+c.objects.reduce((o,obj)=>o+obj.tasks.filter(t=>t.done).length,0),0);
@@ -190,16 +208,14 @@ function renderTasksAnalytics() {
 }
 
 function renderDeadlines() {
-  // Собираем все задачи с датой
   const items = [];
   state.categories.forEach(cat => {
     cat.objects.forEach(obj => {
       obj.tasks.forEach(task => {
-        if (task.date) {
+        if (task.date && !task.done) {
           items.push({
             title: task.title,
             date: task.date,
-            done: task.done,
             cat: cat.name,
             obj: obj.name
           });
@@ -208,13 +224,11 @@ function renderDeadlines() {
     });
   });
 
-  // Сортировка по дате
   items.sort((a,b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
 
-  const activeItems = items.filter(i => !i.done);
-  const rows = activeItems.slice(0, 20).map(item => `
+  const rows = items.slice(0, 20).map(item => `
     <div class="dash-row">
-      <div class="dash-circle ${item.done ? 'done' : ''}"></div>
+      <div class="dash-circle"></div>
       <div class="dash-lines">
         <div class="dash-title">${esc(item.title)}</div>
         <div class="dash-sub">${esc(item.date)} · ${esc(item.cat)} / ${esc(item.obj)}</div>
@@ -229,9 +243,9 @@ function renderDeadlines() {
         <div class="dash-block"></div>
         <div class="dash-lines">
           <div class="dash-title">Ближайшие сроки</div>
-          <div class="dash-sub">${activeItems.length} активных задач с датой</div>
+          <div class="dash-sub">${items.length} активных задач с датой</div>
         </div>
-        <div class="dash-pill">${activeItems.length}</div>
+        <div class="dash-pill">${items.length}</div>
       </div>
       ${rows || '<div class="empty">Нет задач с датами</div>'}
     </div>
@@ -239,7 +253,6 @@ function renderDeadlines() {
 }
 
 function renderArchive() {
-  // Собираем выполненные задачи
   const items = [];
   state.categories.forEach(cat => {
     cat.objects.forEach(obj => {
