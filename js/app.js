@@ -1,4 +1,5 @@
 /* ================= ЛОГИКА ПРИЛОЖЕНИЯ ================= */
+/* Версия sw.js: my-work-v15 */
 
 let view = { level: 'splash', categoryId: null, objectId: null };
 let currentTab = 'workspace';
@@ -11,7 +12,7 @@ const appHeader = document.getElementById('app-header');
 
 /* ---------- Рендер ---------- */
 function render() {
-  appHeader.innerHTML = getHeader();
+  appHeader.innerHTML = getHeader() + renderCrumbs();
   bindHeader();
 
   let content = '';
@@ -89,6 +90,36 @@ function getHeader() {
 function bindHeader() {
   const back = document.getElementById('btnBack');
   if (back) back.onclick = goBack;
+
+  // Клики по хлебным крошкам
+  document.querySelectorAll('[data-crumb]').forEach(el => {
+    el.onclick = () => {
+      const action = el.getAttribute('data-crumb');
+      if (action === 'home') {
+        view = { level: 'workspace', categoryId: null, objectId: null };
+        currentTab = 'workspace';
+      } else if (action === 'categories') {
+        view = { level: 'categories', categoryId: null, objectId: null };
+        currentTab = 'workspace';
+      } else if (action === 'objects') {
+        view = { level: 'objects', categoryId: view.categoryId, objectId: null };
+        currentTab = 'workspace';
+      } else if (action === 'tasks') {
+        view = { level: 'tasks', categoryId: view.categoryId, objectId: view.objectId };
+        currentTab = 'workspace';
+      } else if (action === 'settings') {
+        view = { level: 'workspace', categoryId: null, objectId: null };
+        currentTab = 'settings';
+      } else if (action === 'theme') {
+        view = { level: 'theme', categoryId: null, objectId: null };
+        currentTab = 'settings';
+      } else {
+        view = { level: 'workspace', categoryId: null, objectId: null };
+        currentTab = action;
+      }
+      render();
+    };
+  });
 }
 
 /* ---------- Привязка обработчиков ---------- */
@@ -147,7 +178,7 @@ function bindContent() {
     };
   });
 
-  // Тумблер темы (внутри подраздела)
+  // Тумблер темы
   const themeRow = document.getElementById('themeRow');
   if (themeRow) themeRow.onclick = () => {
     settings.theme = settings.theme === 'light' ? 'dark' : 'light';
@@ -156,7 +187,7 @@ function bindContent() {
     render();
   };
 
-  // Палитра акцента (внутри подраздела)
+  // Палитра акцента
   document.querySelectorAll('[data-accent]').forEach(btn => {
     btn.onclick = (e) => {
       e.stopPropagation();
@@ -166,6 +197,49 @@ function bindContent() {
       render();
     };
   });
+
+  // Экспорт JSON
+  const exportRow = document.getElementById('exportRow');
+  if (exportRow) exportRow.onclick = () => {
+    const dataStr = JSON.stringify(state, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'my-work-backup.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  // Импорт JSON
+  const importRow = document.getElementById('importRow');
+  if (importRow) importRow.onclick = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json';
+    input.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (data && data.categories) {
+            state = data;
+            saveState();
+            render();
+            alert('Данные успешно импортированы');
+          } else {
+            alert('Некорректный файл');
+          }
+        } catch (err) {
+          alert('Ошибка чтения файла');
+        }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  };
 
   document.querySelectorAll('[data-tab]').forEach(el => {
     el.onclick = () => {
