@@ -66,7 +66,6 @@ function getHeader() {
   }
   else if (currentTab !== 'workspace') { showBack = true; }
 
-  // Кнопка «назад» показывается только если свайпы выключены
   const showBackButton = showBack && !settings.swipeNav;
 
   return `
@@ -119,11 +118,32 @@ function bindContent() {
     }
   };
 
+  // Тумблер свайпов
   const swipeRow = document.getElementById('swipeRow');
   if (swipeRow) swipeRow.onclick = () => {
     settings.swipeNav = !settings.swipeNav;
     saveSettings(); render();
   };
+
+  // Тумблер темы
+  const themeRow = document.getElementById('themeRow');
+  if (themeRow) themeRow.onclick = () => {
+    settings.theme = settings.theme === 'light' ? 'dark' : 'light';
+    saveSettings();
+    document.body.classList.toggle('light', settings.theme === 'light');
+    render();
+  };
+
+  // Палитра акцента
+  document.querySelectorAll('[data-accent]').forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      settings.accent = btn.getAttribute('data-accent');
+      saveSettings();
+      document.documentElement.style.setProperty('--accent', settings.accent);
+      render();
+    };
+  });
 
   document.querySelectorAll('[data-tab]').forEach(el => {
     el.onclick = () => {
@@ -285,13 +305,11 @@ window.addEventListener('touchend', (e) => {
 
   if (Math.abs(dx) < Math.abs(dy) || Math.abs(dx) < 60) return;
 
-  // Внутри вложенных экранов — свайп справа налево = назад
   if (view.level !== 'workspace' && view.level !== 'splash') {
     if (dx < 0) goBack();
     return;
   }
 
-  // На главном экране — переключение зон
   if (dx < 0) switchTab(1);
   else switchTab(-1);
 }, { passive: true });
