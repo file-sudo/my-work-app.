@@ -1,9 +1,10 @@
 /* ================= РЕНДЕР ЭКРАНОВ ================= */
+/* Версия sw.js: my-work-v18 */
 
 function renderSplash() {
   return `
     <div class="splash">
-      <div class="splash-logo">
+      <div class="splash-cat">
         <img src="./icons/icon.svg" alt="Логотип" class="splash-logo-img">
       </div>
     </div>
@@ -32,7 +33,6 @@ function renderCrumbs() {
     parts.push({ label: 'Настройки', action: 'settings' });
     parts.push({ label: 'Тема и цвета', action: 'theme', current: true });
   } else {
-    // Остальные зоны: просто заголовок
     const tabTitles = {
       activeTasks: 'Задачи',
       analytics: 'Аналитика',
