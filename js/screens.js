@@ -62,33 +62,34 @@ function renderWorkspace() {
   const totalObjs = state.categories.reduce((s,c)=>s+c.objects.length,0);
   const totalTasks = state.categories.reduce((s,c)=>s+countTasks(c),0);
   const activeTasks = state.categories.reduce((s,c)=>s+countActiveTasks(c),0);
+  const catIcon = getCatIcon();
 
   return `
     <div class="workspace">
       <div class="ws-title">Моя работа</div>
       <div class="grid">
         <div class="tile" data-tab="categories">
-          <div class="tile-icon">📁</div>
+          <div class="tile-icon"><img src="${catIcon}" alt=""></div>
           <div><div class="tile-name">Категории</div><div class="tile-sub">${totalCats} категорий</div></div>
         </div>
         <div class="tile" data-tab="objects">
-          <div class="tile-icon">🏠</div>
+          <div class="tile-icon"><img src="${catIcon}" alt=""></div>
           <div><div class="tile-name">Объекты</div><div class="tile-sub">${totalObjs} объектов</div></div>
         </div>
         <div class="tile" data-tab="activeTasks">
-          <div class="tile-icon">✅</div>
+          <div class="tile-icon"><img src="${catIcon}" alt=""></div>
           <div><div class="tile-name">Задачи</div><div class="tile-sub">${activeTasks} активных</div></div>
         </div>
         <div class="tile" data-tab="deadlines">
-          <div class="tile-icon">⏰</div>
+          <div class="tile-icon"><img src="${catIcon}" alt=""></div>
           <div><div class="tile-name">Сроки</div><div class="tile-sub">ближайшие даты</div></div>
         </div>
         <div class="tile" data-tab="analytics">
-          <div class="tile-icon">📊</div>
+          <div class="tile-icon"><img src="${catIcon}" alt=""></div>
           <div><div class="tile-name">Аналитика</div><div class="tile-sub">${totalTasks} задач</div></div>
         </div>
         <div class="tile" data-tab="settings">
-          <div class="tile-icon">⚙️</div>
+          <div class="tile-icon"><img src="${catIcon}" alt=""></div>
           <div><div class="tile-name">Настройки</div><div class="tile-sub">тема и цвета</div></div>
         </div>
       </div>
@@ -231,6 +232,7 @@ function renderTasksAnalytics() {
   const done = state.categories.reduce((s,c)=>s+c.objects.reduce((o,obj)=>o+obj.tasks.filter(t=>t.done).length,0),0);
   const active = total - done;
   const pct = total ? Math.round(done / total * 100) : 0;
+  const catIcon = getCatIcon();
 
   const rows = state.categories.map(cat => {
     const cTotal = countTasks(cat);
@@ -238,7 +240,7 @@ function renderTasksAnalytics() {
     const cPct = cTotal ? Math.round(cDone / cTotal * 100) : 0;
     return `
       <div class="an-row">
-        <div class="an-thumb"><img src="${getCatIcon()}" alt=""></div>
+        <div class="an-thumb"><img src="${catIcon}" alt=""></div>
         <div class="an-lines">
           <div class="an-line-title">${esc(cat.name)}</div>
           <div class="line w80"></div>
@@ -429,7 +431,7 @@ function renderThemeSettings() {
         <div class="row-ico">🧱</div>
         <div class="row-main">
           <div class="row-title">Цвет панелей</div>
-          <div class="row-sub">Вкладки настроек, архив, миниатюры</div>
+          <div class="row-sub">Плитки, архив, миниатюры</div>
         </div>
         <div class="color-palette">${blockDots}</div>
       </div>
@@ -438,7 +440,7 @@ function renderThemeSettings() {
         <div class="row-ico">🐱</div>
         <div class="row-main">
           <div class="row-title">Цвет иконки</div>
-          <div class="row-sub">Иконка приложения и splash</div>
+          <div class="row-sub">Иконка приложения, splash, плитки</div>
         </div>
         <div class="icon-preview"><img id="iconPreview" src="${getCatIcon()}" alt="Иконка"></div>
         <div class="color-palette">${iconDots}</div>
