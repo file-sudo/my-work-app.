@@ -1,5 +1,5 @@
 /* Service Worker для офлайн-режима */
-const CACHE_NAME = 'my-work-v20';
+const CACHE_NAME = 'my-work-v21';
 const ASSETS = [
   './',
   './index.html',
@@ -30,13 +30,19 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
+  if (event.request.mode === 'navigate') {
+    event.respondWith(
+      fetch(event.request).catch(() => caches.match('./index.html'))
+    );
+    return;
+  }
+
   event.respondWith(
     caches.match(event.request).then((cached) => {
       return cached || fetch(event.request).then((res) => {
-        return caches.open(CACHE_NAME).then((cache) => {
-          cache.put(event.request, res.clone());
-          return res;
-        });
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
+        return res;
       }).catch(() => cached);
     })
   );
