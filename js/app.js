@@ -9,7 +9,6 @@ const appHeader = document.getElementById('app-header');
 const modalRoot = document.getElementById('modal-root');
 const toastRoot = document.getElementById('toast-root');
 
-/* ---------- ТОСТ ---------- */
 let toastTimer = null;
 function showToast(message) {
   if (!toastRoot) return;
@@ -23,9 +22,7 @@ function showToast(message) {
   }, 1800);
 }
 
-/* ---------- МОДАЛКИ ---------- */
 let activeModalResolver = null;
-
 function closeModal() {
   if (modalRoot) modalRoot.innerHTML = '';
   activeModalResolver = null;
@@ -102,7 +99,6 @@ function confirmModal(message, danger = true) {
   });
 }
 
-/* ---------- Рендер ---------- */
 function render() {
   appHeader.innerHTML = getHeader();
   let content = '';
@@ -116,6 +112,7 @@ function render() {
 function getContent() {
   if (view.level === 'categories') return renderCategories();
   if (view.level === 'objects') return renderObjects();
+  if (view.level === 'allObjects') return renderAllObjects();
   if (view.level === 'tasks') return renderTasksList();
   if (view.level === 'placeholder') return renderPlaceholder();
 
@@ -142,6 +139,7 @@ function getHeader() {
   let title = titleMap[currentTab] || 'Моя работа';
   if (view.level === 'categories') title = 'Категории';
   else if (view.level === 'objects') title = getCategory(view.categoryId)?.name || '';
+  else if (view.level === 'allObjects') title = 'Объекты';
   else if (view.level === 'tasks') title = getObject(view.categoryId, view.objectId)?.name || '';
   else if (view.level === 'theme') title = 'Тема и цвета';
   else if (view.level === 'placeholder') title = view.placeholderTitle || 'Скоро';
@@ -151,7 +149,6 @@ function getHeader() {
 
 function bindHeader() {}
 
-/* ---------- Привязка ---------- */
 function bindContent() {
   document.querySelectorAll('[data-crumb]').forEach(el => {
     el.onclick = () => {
@@ -165,6 +162,9 @@ function bindContent() {
       } else if (action === 'objects') {
         view = { level: 'objects', categoryId: view.categoryId, objectId: null, placeholderTitle: '' };
         currentTab = 'workspace';
+      } else if (action === 'allObjects') {
+        view = { level: 'allObjects', categoryId: null, objectId: null, placeholderTitle: '' };
+        currentTab = 'workspace';
       } else if (action === 'tasks') {
         view = { level: 'tasks', categoryId: view.categoryId, objectId: view.objectId, placeholderTitle: '' };
         currentTab = 'workspace';
@@ -175,7 +175,6 @@ function bindContent() {
         view = { level: 'theme', categoryId: null, objectId: null, placeholderTitle: '' };
         currentTab = 'settings';
       } else if (action === 'placeholder') {
-        // остаёмся
       } else {
         view = { level: 'workspace', categoryId: null, objectId: null, placeholderTitle: '' };
         currentTab = action;
@@ -270,6 +269,16 @@ function bindContent() {
     };
   });
 
+  document.querySelectorAll('[data-block-color]').forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      settings.blockColor = btn.getAttribute('data-block-color');
+      saveSettings();
+      document.documentElement.style.setProperty('--block', settings.blockColor);
+      render();
+    };
+  });
+
   document.querySelectorAll('[data-icon-color]').forEach(btn => {
     btn.onclick = (e) => {
       e.stopPropagation();
@@ -318,11 +327,23 @@ function bindContent() {
       const tab = el.getAttribute('data-tab');
       if (tab === 'categories') {
         view.level = 'categories'; view.categoryId = null; view.objectId = null; currentTab = 'workspace';
+      } else if (tab === 'objects') {
+        view.level = 'allObjects'; view.categoryId = null; view.objectId = null; currentTab = 'workspace';
       } else if (tab === 'settings') {
         view.level = 'workspace'; currentTab = 'settings';
       } else {
         view.level = 'workspace'; currentTab = tab;
       }
+      render();
+    };
+  });
+
+  document.querySelectorAll('[data-all-obj]').forEach(card => {
+    card.onclick = () => {
+      const val = card.getAttribute('data-all-obj');
+      const [catId, objId] = val.split(':');
+      view.level = 'tasks'; view.categoryId = catId; view.objectId = objId;
+      currentTab = 'workspace';
       render();
     };
   });
@@ -419,18 +440,17 @@ function bindContent() {
   });
 }
 
-/* ---------- Навигация ---------- */
 function goBack() {
   if (view.level === 'theme' || view.level === 'placeholder') {
     view.level = 'workspace'; currentTab = 'settings'; render(); return;
   }
-  if (view.level === 'tasks') { view.level = 'objects'; view.objectId = null; render(); return; }
+  if (view.level === 'tasks') { view.level = 'allObjects'; view.objectId = null; render(); return; }
+  if (view.level === 'allObjects') { view.level = 'workspace'; render(); return; }
   if (view.level === 'objects') { view.level = 'categories'; view.categoryId = null; render(); return; }
   if (view.level === 'categories') { view.level = 'workspace'; render(); return; }
   currentTab = 'workspace'; view.level = 'workspace'; render();
 }
 
-/* ---------- Свайпы ---------- */
 let touchStartX = 0, touchStartY = 0, touchActive = false;
 
 window.addEventListener('touchstart', (e) => {
@@ -449,10 +469,10 @@ window.addEventListener('touchend', (e) => {
   if (dx < 0 && view.level !== 'splash') goBack();
 }, { passive: true });
 
-/* ---------- Старт ---------- */
 function init() {
   document.body.classList.toggle('light', settings.theme === 'light');
   document.documentElement.style.setProperty('--accent', settings.accent);
+  document.documentElement.style.setProperty('--block', settings.blockColor || '#4b3a9e');
   document.documentElement.style.setProperty('--icon-color', settings.iconColor || '#b31b2b');
 
   view = { level: 'splash', categoryId: null, objectId: null, placeholderTitle: '' };
@@ -467,7 +487,6 @@ function init() {
 
 init();
 
-/* ---------- Service Worker ---------- */
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('./sw.js').catch(console.warn);
