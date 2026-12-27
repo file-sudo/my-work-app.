@@ -1,5 +1,5 @@
 /* ================= ЛОГИКА ПРИЛОЖЕНИЯ ================= */
-/* Версия sw.js: my-work-v19 */
+/* Версия sw.js: my-work-v20 */
 
 let view = { level: 'splash', categoryId: null, objectId: null };
 let currentTab = 'workspace';
@@ -10,7 +10,6 @@ const appHeader = document.getElementById('app-header');
 /* ---------- Рендер ---------- */
 function render() {
   appHeader.innerHTML = getHeader();
-  bindHeader();
 
   let content = '';
   if (view.level === 'splash') {
@@ -20,6 +19,7 @@ function render() {
   }
 
   appContent.innerHTML = content;
+  bindHeader();
   bindContent();
 }
 
@@ -68,6 +68,12 @@ function getHeader() {
 }
 
 function bindHeader() {
+  // ничего, кроме возможных кнопок в шапке
+}
+
+/* ---------- Привязка обработчиков ---------- */
+function bindContent() {
+  // Клики по хлебным крошкам (они внутри appContent)
   document.querySelectorAll('[data-crumb]').forEach(el => {
     el.onclick = () => {
       const action = el.getAttribute('data-crumb');
@@ -96,10 +102,7 @@ function bindHeader() {
       render();
     };
   });
-}
 
-/* ---------- Привязка обработчиков ---------- */
-function bindContent() {
   const btnCat = document.getElementById('btnAddCat');
   if (btnCat) btnCat.onclick = (e) => {
     e.stopPropagation();
@@ -335,7 +338,7 @@ function goBack() {
   render();
 }
 
-/* ---------- Свайпы: только «назад» (справа налево) ---------- */
+/* ---------- Свайпы: только «назад» ---------- */
 let touchStartX = 0, touchStartY = 0, touchActive = false;
 
 window.addEventListener('touchstart', (e) => {
@@ -353,7 +356,6 @@ window.addEventListener('touchend', (e) => {
 
   if (Math.abs(dx) < Math.abs(dy) || Math.abs(dx) < 60) return;
 
-  // Свайп справа налево = назад
   if (dx < 0 && view.level !== 'splash') {
     goBack();
   }
