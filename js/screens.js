@@ -10,6 +10,48 @@ function renderSplash() {
   `;
 }
 
+/* ---------- Хлебные крошки ---------- */
+function renderCrumbs() {
+  if (view.level === 'splash' || view.level === 'workspace') return '';
+
+  const parts = [{ label: 'Моя работа', action: 'home' }];
+
+  if (view.level === 'categories') {
+    parts.push({ label: 'Категории', action: 'categories', current: true });
+  } else if (view.level === 'objects') {
+    const cat = getCategory(view.categoryId);
+    parts.push({ label: 'Категории', action: 'categories' });
+    parts.push({ label: cat ? cat.name : '…', action: 'objects', current: true });
+  } else if (view.level === 'tasks') {
+    const cat = getCategory(view.categoryId);
+    const obj = getObject(view.categoryId, view.objectId);
+    parts.push({ label: 'Категории', action: 'categories' });
+    parts.push({ label: cat ? cat.name : '…', action: 'objects' });
+    parts.push({ label: obj ? obj.name : '…', action: 'tasks', current: true });
+  } else if (view.level === 'theme') {
+    parts.push({ label: 'Настройки', action: 'settings' });
+    parts.push({ label: 'Тема и цвета', action: 'theme', current: true });
+  } else {
+    // Остальные зоны: просто заголовок
+    const tabTitles = {
+      activeTasks: 'Задачи',
+      analytics: 'Аналитика',
+      deadlines: 'Дедлайны',
+      archive: 'Архив',
+      settings: 'Настройки'
+    };
+    parts.push({ label: tabTitles[currentTab] || '', action: currentTab, current: true });
+  }
+
+  const html = parts.map((p, i) => {
+    const sep = i > 0 ? '<span class="crumb-sep">›</span>' : '';
+    const cls = 'crumb' + (p.current ? ' current' : '');
+    return `${sep}<button class="${cls}" data-crumb="${p.action}">${esc(p.label)}</button>`;
+  }).join('');
+
+  return `<div class="crumbs">${html}</div>`;
+}
+
 function renderWorkspace() {
   const totalCats = state.categories.length;
   const totalObjs = state.categories.reduce((s,c)=>s+c.objects.length,0);
@@ -308,6 +350,17 @@ function renderSettings() {
       <div class="row"><div class="row-ico">🔔</div><div class="row-main"><div class="row-title">Обновления</div><div class="row-sub">Что нового</div></div><div class="row-arrow">›</div></div>
       <div class="row"><div class="row-ico">🐞</div><div class="row-main"><div class="row-title">Сообщение о баге</div><div class="row-sub">Рассказать о проблеме</div></div><div class="row-arrow">›</div></div>
       <div class="row"><div class="row-ico">✉️</div><div class="row-main"><div class="row-title">Отзыв</div><div class="row-sub">Поделиться мнением</div></div><div class="row-arrow">›</div></div>
+
+      <div class="row" id="exportRow">
+        <div class="row-ico">📤</div>
+        <div class="row-main"><div class="row-title">Экспорт JSON</div><div class="row-sub">Сохранить копию данных</div></div>
+        <div class="row-arrow">›</div>
+      </div>
+      <div class="row" id="importRow">
+        <div class="row-ico">📥</div>
+        <div class="row-main"><div class="row-title">Импорт JSON</div><div class="row-sub">Загрузить из файла</div></div>
+        <div class="row-arrow">›</div>
+      </div>
 
       <div class="row" id="swipeRow">
         <div class="row-ico">👆</div>
