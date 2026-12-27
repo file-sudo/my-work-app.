@@ -1,11 +1,109 @@
 /* ================= ЛОГИКА ПРИЛОЖЕНИЯ ================= */
 /* Версия sw.js: my-work-v20 */
 
-let view = { level: 'splash', categoryId: null, objectId: null };
+let view = { level: 'splash', categoryId: null, objectId: null, placeholderTitle: '' };
 let currentTab = 'workspace';
 
 const appContent = document.getElementById('app-content');
 const appHeader = document.getElementById('app-header');
+const modalRoot = document.getElementById('modal-root');
+const toastRoot = document.getElementById('toast-root');
+
+/* ---------- ТОСТ ---------- */
+let toastTimer = null;
+function showToast(message) {
+  if (!toastRoot) return;
+  toastRoot.innerHTML = `<div class="toast">${esc(message)}</div>`;
+  const el = toastRoot.querySelector('.toast');
+  requestAnimationFrame(() => el.classList.add('show'));
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    el.classList.remove('show');
+    setTimeout(() => { if (toastRoot.contains(el)) toastRoot.innerHTML = ''; }, 260);
+  }, 1800);
+}
+
+/* ---------- МОДАЛКИ ---------- */
+let activeModalResolver = null;
+
+function closeModal() {
+  if (modalRoot) modalRoot.innerHTML = '';
+  activeModalResolver = null;
+}
+
+function openModal({ title, fields = [], confirmText = 'Сохранить', cancelText = 'Отмена', danger = false }) {
+  return new Promise((resolve) => {
+    activeModalResolver = resolve;
+    const fieldsHtml = fields.map((f, i) => {
+      if (f.type === 'textarea') {
+        return `<textarea data-field="${i}" placeholder="${esc(f.placeholder || '')}">${esc(f.value || '')}</textarea>`;
+      }
+      return `<input data-field="${i}" type="text" placeholder="${esc(f.placeholder || '')}" value="${esc(f.value || '')}">`;
+    }).join('');
+
+    modalRoot.innerHTML = `
+      <div class="modal-bg open">
+        <div class="modal">
+          <h3>${esc(title)}</h3>
+          ${fieldsHtml}
+          <div class="modal-row">
+            <button class="btn ghost" data-modal-cancel>${esc(cancelText)}</button>
+            <button class="btn ${danger ? 'danger' : 'primary'}" data-modal-confirm>${esc(confirmText)}</button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const bg = modalRoot.querySelector('.modal-bg');
+    const cancelBtn = modalRoot.querySelector('[data-modal-cancel]');
+    const confirmBtn = modalRoot.querySelector('[data-modal-confirm]');
+    const inputs = Array.from(modalRoot.querySelectorAll('[data-field]'));
+
+    const finish = (result) => {
+      const r = activeModalResolver;
+      closeModal();
+      if (r) r(result);
+    };
+
+    cancelBtn.onclick = () => finish(null);
+    confirmBtn.onclick = () => {
+      const values = fields.map((f, i) => inputs[i].value.trim());
+      finish(values);
+    };
+    bg.onclick = (e) => { if (e.target === bg) finish(null); };
+    inputs[0]?.focus();
+  });
+}
+
+function confirmModal(message, danger = true) {
+  return new Promise((resolve) => {
+    activeModalResolver = resolve;
+    modalRoot.innerHTML = `
+      <div class="modal-bg open">
+        <div class="modal">
+          <h3>${esc(message)}</h3>
+          <div class="modal-row">
+            <button class="btn ghost" data-modal-cancel>Отмена</button>
+            <button class="btn ${danger ? 'danger' : 'primary'}" data-modal-confirm>Удалить</button>
+          </div>
+        </div>
+      </div>
+    `;
+    const bg = modalRoot.querySelector('.modal-bg');
+    const cancelBtn = modalRoot.querySelector('[data-modal-cancel]');
+    const confirmBtn = modalRoot.querySelector('[data-modal-confirm]');
+
+    const finish = (result) => {
+      const r = activeModalResolver;
+      closeModal();
+      if (r) r(result);
+    };
+
+    cancelBtn.onclick = () => finish(false);
+    confirmBtn.onclick = () => finish(true);
+    bg.onclick = (e) => { if (e.target === bg) finish(false); };
+  });
+}
 
 /* ---------- Рендер ---------- */
 function render() {
@@ -27,6 +125,7 @@ function getContent() {
   if (view.level === 'categories') return renderCategories();
   if (view.level === 'objects') return renderObjects();
   if (view.level === 'tasks') return renderTasksList();
+  if (view.level === 'placeholder') return renderPlaceholder();
 
   if (currentTab === 'workspace') return renderWorkspace();
   if (currentTab === 'activeTasks') return renderActiveTasks();
@@ -59,44 +158,44 @@ function getHeader() {
   else if (view.level === 'objects') title = getCategory(view.categoryId)?.name || '';
   else if (view.level === 'tasks') title = getObject(view.categoryId, view.objectId)?.name || '';
   else if (view.level === 'theme') title = 'Тема и цвета';
+  else if (view.level === 'placeholder') title = view.placeholderTitle || 'Скоро';
 
   return `
     <div class="topbar">
-      <div class="topbar-title">${title}</div>
+      <div class="topbar-title">${esc(title)}</div>
     </div>
   `;
 }
 
-function bindHeader() {
-  // ничего, кроме возможных кнопок в шапке
-}
+function bindHeader() {}
 
 /* ---------- Привязка обработчиков ---------- */
 function bindContent() {
-  // Клики по хлебным крошкам (они внутри appContent)
   document.querySelectorAll('[data-crumb]').forEach(el => {
     el.onclick = () => {
       const action = el.getAttribute('data-crumb');
       if (action === 'home') {
-        view = { level: 'workspace', categoryId: null, objectId: null };
+        view = { level: 'workspace', categoryId: null, objectId: null, placeholderTitle: '' };
         currentTab = 'workspace';
       } else if (action === 'categories') {
-        view = { level: 'categories', categoryId: null, objectId: null };
+        view = { level: 'categories', categoryId: null, objectId: null, placeholderTitle: '' };
         currentTab = 'workspace';
       } else if (action === 'objects') {
-        view = { level: 'objects', categoryId: view.categoryId, objectId: null };
+        view = { level: 'objects', categoryId: view.categoryId, objectId: null, placeholderTitle: '' };
         currentTab = 'workspace';
       } else if (action === 'tasks') {
-        view = { level: 'tasks', categoryId: view.categoryId, objectId: view.objectId };
+        view = { level: 'tasks', categoryId: view.categoryId, objectId: view.objectId, placeholderTitle: '' };
         currentTab = 'workspace';
       } else if (action === 'settings') {
-        view = { level: 'workspace', categoryId: null, objectId: null };
+        view = { level: 'workspace', categoryId: null, objectId: null, placeholderTitle: '' };
         currentTab = 'settings';
       } else if (action === 'theme') {
-        view = { level: 'theme', categoryId: null, objectId: null };
+        view = { level: 'theme', categoryId: null, objectId: null, placeholderTitle: '' };
         currentTab = 'settings';
+      } else if (action === 'placeholder') {
+        // остаёмся на текущей заглушке
       } else {
-        view = { level: 'workspace', categoryId: null, objectId: null };
+        view = { level: 'workspace', categoryId: null, objectId: null, placeholderTitle: '' };
         currentTab = action;
       }
       render();
@@ -104,37 +203,54 @@ function bindContent() {
   });
 
   const btnCat = document.getElementById('btnAddCat');
-  if (btnCat) btnCat.onclick = (e) => {
+  if (btnCat) btnCat.onclick = async (e) => {
     e.stopPropagation();
-    const name = prompt('Название категории:');
-    if (!name) return;
-    state.categories.push({ id: uid(), name, objects: [] });
+    const res = await openModal({
+      title: 'Новая категория',
+      fields: [{ placeholder: 'Название категории' }],
+      confirmText: 'Добавить'
+    });
+    if (!res || !res[0]) return;
+    state.categories.push({ id: uid(), name: res[0], objects: [] });
     saveState(); render();
+    showToast('Категория добавлена');
   };
 
   const btnObj = document.getElementById('btnAddObj');
-  if (btnObj) btnObj.onclick = (e) => {
+  if (btnObj) btnObj.onclick = async (e) => {
     e.stopPropagation();
-    const name = prompt('Название объекта:');
-    if (!name) return;
+    const res = await openModal({
+      title: 'Новый объект',
+      fields: [{ placeholder: 'Название объекта' }],
+      confirmText: 'Добавить'
+    });
+    if (!res || !res[0]) return;
     const cat = getCategory(view.categoryId);
     if (cat) {
-      cat.objects.push({ id: uid(), name, tasks: [] });
+      cat.objects.push({ id: uid(), name: res[0], tasks: [] });
       saveState(); render();
+      showToast('Объект добавлен');
     }
   };
 
   const btnTask = document.getElementById('btnAddTask');
-  if (btnTask) btnTask.onclick = (e) => {
+  if (btnTask) btnTask.onclick = async (e) => {
     e.stopPropagation();
-    const title = prompt('Название задачи:');
-    if (!title) return;
-    const date = prompt('Дата (ГГГГ-ММ-ДД):') || '';
-    const desc = prompt('Описание:') || '';
+    const res = await openModal({
+      title: 'Новая задача',
+      fields: [
+        { placeholder: 'Название задачи' },
+        { placeholder: 'Дата (ГГГГ-ММ-ДД)' },
+        { type: 'textarea', placeholder: 'Описание' }
+      ],
+      confirmText: 'Добавить'
+    });
+    if (!res || !res[0]) return;
     const obj = getObject(view.categoryId, view.objectId);
     if (obj) {
-      obj.tasks.push({ id: uid(), title, date, desc, done: false });
+      obj.tasks.push({ id: uid(), title: res[0], date: res[1] || '', desc: res[2] || '', done: false });
       saveState(); render();
+      showToast('Задача добавлена');
     }
   };
 
@@ -146,6 +262,21 @@ function bindContent() {
         currentTab = 'settings';
         render();
       }
+    };
+  });
+
+  document.querySelectorAll('[data-placeholder]').forEach(el => {
+    el.onclick = () => {
+      const map = {
+        updates: 'Обновления',
+        bug: 'Сообщение о баге',
+        feedback: 'Отзыв'
+      };
+      const key = el.getAttribute('data-placeholder');
+      view.level = 'placeholder';
+      view.placeholderTitle = map[key] || 'Скоро';
+      currentTab = 'settings';
+      render();
     };
   });
 
@@ -177,6 +308,7 @@ function bindContent() {
     a.download = 'my-work-backup.json';
     a.click();
     URL.revokeObjectURL(url);
+    showToast('Экспорт готов');
   };
 
   const importRow = document.getElementById('importRow');
@@ -195,12 +327,12 @@ function bindContent() {
             state = data;
             saveState();
             render();
-            alert('Данные успешно импортированы');
+            showToast('Данные импортированы');
           } else {
-            alert('Некорректный файл');
+            showToast('Некорректный файл');
           }
         } catch (err) {
-          alert('Ошибка чтения файла');
+          showToast('Ошибка чтения файла');
         }
       };
       reader.readAsText(file);
@@ -228,18 +360,24 @@ function bindContent() {
   });
 
   document.querySelectorAll('[data-cat]').forEach(card => {
-    card.onclick = (e) => {
+    card.onclick = async (e) => {
       const id = card.getAttribute('data-cat');
       if (e.target.closest('[data-edit]')) {
         const cat = getCategory(id);
-        const name = prompt('Новое название:', cat.name);
-        if (name) { cat.name = name; saveState(); render(); }
+        const res = await openModal({
+          title: 'Редактировать категорию',
+          fields: [{ placeholder: 'Название', value: cat.name }],
+          confirmText: 'Сохранить'
+        });
+        if (res && res[0]) { cat.name = res[0]; saveState(); render(); }
         return;
       }
       if (e.target.closest('[data-del]')) {
-        if (confirm('Удалить категорию?')) {
+        const ok = await confirmModal('Удалить категорию?');
+        if (ok) {
           state.categories = state.categories.filter(c => c.id !== id);
           saveState(); render();
+          showToast('Категория удалена');
         }
         return;
       }
@@ -251,21 +389,27 @@ function bindContent() {
   });
 
   document.querySelectorAll('[data-obj]').forEach(card => {
-    card.onclick = (e) => {
+    card.onclick = async (e) => {
       const id = card.getAttribute('data-obj');
       const cat = getCategory(view.categoryId);
       if (!cat) return;
 
       if (e.target.closest('[data-edit]')) {
         const obj = cat.objects.find(o => o.id === id);
-        const name = prompt('Новое название:', obj.name);
-        if (name) { obj.name = name; saveState(); render(); }
+        const res = await openModal({
+          title: 'Редактировать объект',
+          fields: [{ placeholder: 'Название', value: obj.name }],
+          confirmText: 'Сохранить'
+        });
+        if (res && res[0]) { obj.name = res[0]; saveState(); render(); }
         return;
       }
       if (e.target.closest('[data-del]')) {
-        if (confirm('Удалить объект?')) {
+        const ok = await confirmModal('Удалить объект?');
+        if (ok) {
           cat.objects = cat.objects.filter(o => o.id !== id);
           saveState(); render();
+          showToast('Объект удалён');
         }
         return;
       }
@@ -276,7 +420,7 @@ function bindContent() {
   });
 
   document.querySelectorAll('[data-task]').forEach(card => {
-    card.onclick = (e) => {
+    card.onclick = async (e) => {
       const id = card.getAttribute('data-task');
       const obj = getObject(view.categoryId, view.objectId);
       if (!obj) return;
@@ -289,19 +433,29 @@ function bindContent() {
         return;
       }
       if (e.target.closest('[data-edit]')) {
-        const title = prompt('Название:', task.title);
-        if (title) {
-          const date = prompt('Дата:', task.date) || '';
-          const desc = prompt('Описание:', task.desc) || '';
-          task.title = title; task.date = date; task.desc = desc;
+        const res = await openModal({
+          title: 'Редактировать задачу',
+          fields: [
+            { placeholder: 'Название', value: task.title },
+            { placeholder: 'Дата (ГГГГ-ММ-ДД)', value: task.date || '' },
+            { type: 'textarea', placeholder: 'Описание', value: task.desc || '' }
+          ],
+          confirmText: 'Сохранить'
+        });
+        if (res && res[0]) {
+          task.title = res[0];
+          task.date = res[1] || '';
+          task.desc = res[2] || '';
           saveState(); render();
         }
         return;
       }
       if (e.target.closest('[data-del]')) {
-        if (confirm('Удалить задачу?')) {
+        const ok = await confirmModal('Удалить задачу?');
+        if (ok) {
           obj.tasks = obj.tasks.filter(t => t.id !== id);
           saveState(); render();
+          showToast('Задача удалена');
         }
         return;
       }
@@ -311,8 +465,9 @@ function bindContent() {
 
 /* ---------- Навигация ---------- */
 function goBack() {
-  if (view.level === 'theme') {
+  if (view.level === 'theme' || view.level === 'placeholder') {
     view.level = 'workspace';
+    currentTab = 'settings';
     render();
     return;
   }
@@ -366,7 +521,7 @@ function init() {
   document.body.classList.toggle('light', settings.theme === 'light');
   document.documentElement.style.setProperty('--accent', settings.accent);
 
-  view = { level: 'splash', categoryId: null, objectId: null };
+  view = { level: 'splash', categoryId: null, objectId: null, placeholderTitle: '' };
   render();
 
   setTimeout(() => {
