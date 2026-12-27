@@ -141,13 +141,11 @@ const ICON_COLORS = [
 function buildCatSvg(color) {
   const c = color || settings.iconColor || '#b31b2b';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-    <rect width="120" height="120" rx="26" fill="#111217"/>
-    <circle cx="60" cy="60" r="42" fill="${c}"/>
-    <circle cx="60" cy="60" r="26" fill="#111217"/>
-    <path d="M45 58 L52 48 L60 56 L68 48 L75 58 L75 70 Q60 84 45 70 Z" fill="${c}"/>
-    <circle cx="52" cy="62" r="2.6" fill="#111217"/>
-    <circle cx="68" cy="62" r="2.6" fill="#111217"/>
-    <path d="M57 69 Q60 72 63 69" stroke="#111217" stroke-width="2" fill="none" stroke-linecap="round"/>
+    <path d="M30 46 L38 22 L54 38 L66 38 L82 22 L90 46 Q92 88 60 96 Q28 88 30 46 Z" fill="${c}"/>
+    <circle cx="46" cy="60" r="5" fill="#111217"/>
+    <circle cx="74" cy="60" r="5" fill="#111217"/>
+    <path d="M54 72 Q60 78 66 72" stroke="#111217" stroke-width="4" fill="none" stroke-linecap="round"/>
+    <path d="M60 66 L60 70" stroke="#111217" stroke-width="3" stroke-linecap="round"/>
   </svg>`;
 }
 
