@@ -1,9 +1,10 @@
 /* ================= РЕНДЕР ЭКРАНОВ ================= */
-/* Версия sw.js: my-work-v18 */
+/* Версия sw.js: my-work-v19 */
 
 function renderSplash() {
   return `
     <div class="splash">
+      <div class="splash-expand"></div>
       <div class="splash-cat">
         <img src="./icons/icon.svg" alt="Логотип" class="splash-logo-img">
       </div>
@@ -11,11 +12,11 @@ function renderSplash() {
   `;
 }
 
-/* ---------- Хлебные крошки ---------- */
+/* ---------- Хлебные крошки (компактные, под заголовком) ---------- */
 function renderCrumbs() {
   if (view.level === 'splash' || view.level === 'workspace') return '';
 
-  const parts = [{ label: 'Моя работа', action: 'home' }];
+  const parts = [{ label: 'Главная', action: 'home' }];
 
   if (view.level === 'categories') {
     parts.push({ label: 'Категории', action: 'categories', current: true });
@@ -360,12 +361,6 @@ function renderSettings() {
         <div class="row-ico">📥</div>
         <div class="row-main"><div class="row-title">Импорт JSON</div><div class="row-sub">Загрузить из файла</div></div>
         <div class="row-arrow">›</div>
-      </div>
-
-      <div class="row" id="swipeRow">
-        <div class="row-ico">👆</div>
-        <div class="row-main"><div class="row-title">Навигация свайпом</div><div class="row-sub">Свайп влево/вправо</div></div>
-        <div class="toggle ${settings.swipeNav ? 'on' : ''}" id="swipeToggle"></div>
       </div>
     </div>
   `;
