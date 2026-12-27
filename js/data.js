@@ -1,12 +1,10 @@
 /* ================= ХРАНИЛИЩЕ ДАННЫХ ================= */
 const STORAGE_KEY = 'my_work_app_v1';
 
-/* Утилита: уникальный ID */
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 }
 
-/* Утилита: экранирование HTML */
 function esc(s) {
   return String(s || '').replace(/[&<>"']/g, m => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;',
@@ -14,7 +12,6 @@ function esc(s) {
   }[m]));
 }
 
-/* Начальные демо-данные */
 function seedData() {
   const mkTask = (title, date, desc) => ({ id: uid(), title, date, desc, done: false });
   const mkObj = (name) => ({ id: uid(), name, tasks: [] });
@@ -60,7 +57,6 @@ function seedData() {
   return { categories: cats };
 }
 
-/* Загрузка состояния */
 function loadState() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
@@ -68,45 +64,27 @@ function loadState() {
       const d = JSON.parse(raw);
       if (d && d.categories) return d;
     }
-  } catch (e) {
-    console.warn('Ошибка загрузки данных:', e);
-  }
+  } catch (e) { console.warn('Ошибка загрузки данных:', e); }
   return seedData();
 }
 
-/* Глобальное состояние */
 let state = loadState();
 
-/* Сохранение */
 function saveState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch (e) {
-    console.warn('Ошибка сохранения:', e);
-  }
+  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  catch (e) { console.warn('Ошибка сохранения:', e); }
 }
 
-/* ---- Хелперы ---- */
-function getCategory(id) {
-  return state.categories.find(c => c.id === id);
-}
-
+function getCategory(id) { return state.categories.find(c => c.id === id); }
 function getObject(catId, objId) {
   const c = getCategory(catId);
   return c ? c.objects.find(o => o.id === objId) : null;
 }
-
-function countTasks(cat) {
-  return cat.objects.reduce((sum, o) => sum + o.tasks.length, 0);
-}
-
+function countTasks(cat) { return cat.objects.reduce((sum, o) => sum + o.tasks.length, 0); }
 function countActiveTasks(cat) {
-  return cat.objects.reduce(
-    (sum, o) => sum + o.tasks.filter(t => !t.done).length, 0
-  );
+  return cat.objects.reduce((sum, o) => sum + o.tasks.filter(t => !t.done).length, 0);
 }
 
-/* ---- Настройки приложения (свайпы, темы и т.п.) ---- */
 const SETTINGS_KEY = 'my_work_settings_v1';
 
 function loadSettings() {
@@ -115,16 +93,44 @@ function loadSettings() {
     if (raw) return JSON.parse(raw);
   } catch (e) {}
   return {
-    swipeNav: true,      // навигация свайпом
-    theme: 'dark',       // 'dark' | 'light'
-    accent: '#7c5cff'    // цвет акцента
+    swipeNav: true,
+    theme: 'dark',
+    accent: '#7c5cff',
+    iconColor: '#b31b2b'
   };
 }
 
 let settings = loadSettings();
 
 function saveSettings() {
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  } catch (e) {}
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
+  catch (e) {}
+}
+
+/* ---------- Генерация иконки с выбранным цветом ---------- */
+const ICON_COLORS = [
+  { name: 'Бордовый', value: '#b31b2b' },
+  { name: 'Фиолетовый', value: '#7c5cff' },
+  { name: 'Синий', value: '#4a7dff' },
+  { name: 'Бирюзовый', value: '#2ec4b6' },
+  { name: 'Оранжевый', value: '#ff8a3d' },
+  { name: 'Зелёный', value: '#4caf7a' },
+  { name: 'Розовый', value: '#e86bb0' }
+];
+
+function buildIconSvg(color) {
+  const c = color || settings.iconColor || '#b31b2b';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
+    <rect width="120" height="120" rx="26" fill="#111217"/>
+    <circle cx="60" cy="60" r="42" fill="${c}"/>
+    <circle cx="60" cy="60" r="26" fill="#111217"/>
+    <path d="M45 58 L52 48 L60 56 L68 48 L75 58 L75 70 Q60 84 45 70 Z" fill="${c}"/>
+    <circle cx="52" cy="62" r="2.6" fill="#111217"/>
+    <circle cx="68" cy="62" r="2.6" fill="#111217"/>
+    <path d="M57 69 Q60 72 63 69" stroke="#111217" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </svg>`;
+}
+
+function getIconDataUrl(color) {
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(buildIconSvg(color));
 }
