@@ -96,7 +96,8 @@ function loadSettings() {
     swipeNav: true,
     theme: 'dark',
     accent: '#7c5cff',
-    iconColor: '#b31b2b'
+    iconColor: '#b31b2b',
+    blockColor: '#4b3a9e'
   };
 }
 
@@ -106,6 +107,28 @@ function saveSettings() {
   try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
   catch (e) {}
 }
+
+/* ---------- Палитра акцента ---------- */
+const ACCENT_COLORS = [
+  { name: 'Фиолетовый', value: '#7c5cff' },
+  { name: 'Красный', value: '#e05a6a' },
+  { name: 'Синий', value: '#4a7dff' },
+  { name: 'Жёлто-зелёный', value: '#9bc53d' },
+  { name: 'Оранжевый', value: '#ff8a3d' },
+  { name: 'Бирюзовый', value: '#2ec4b6' },
+  { name: 'Розовый', value: '#e86bb0' }
+];
+
+/* ---------- Палитра цвета панелей / вкладок ---------- */
+const BLOCK_COLORS = [
+  { name: 'Фиолетовый', value: '#4b3a9e' },
+  { name: 'Тёмно-синий', value: '#2f3e8f' },
+  { name: 'Бордовый', value: '#7a1f3d' },
+  { name: 'Изумрудный', value: '#1f6b4f' },
+  { name: 'Графитовый', value: '#3a3d4a' },
+  { name: 'Терракотовый', value: '#8a4b2a' },
+  { name: 'Бирюзовый', value: '#1f6f7a' }
+];
 
 /* ---------- Генерация иконки с выбранным цветом ---------- */
 const ICON_COLORS = [
