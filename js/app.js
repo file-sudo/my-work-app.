@@ -78,7 +78,6 @@ function bindHeader() {
 
 /* ---------- Привязка обработчиков ---------- */
 function bindContent() {
-  // Добавить категорию
   const btnCat = document.getElementById('btnAddCat');
   if (btnCat) btnCat.onclick = (e) => {
     e.stopPropagation();
@@ -88,7 +87,6 @@ function bindContent() {
     saveState(); render();
   };
 
-  // Добавить объект
   const btnObj = document.getElementById('btnAddObj');
   if (btnObj) btnObj.onclick = (e) => {
     e.stopPropagation();
@@ -101,7 +99,6 @@ function bindContent() {
     }
   };
 
-  // Добавить задачу
   const btnTask = document.getElementById('btnAddTask');
   if (btnTask) btnTask.onclick = (e) => {
     e.stopPropagation();
@@ -116,14 +113,12 @@ function bindContent() {
     }
   };
 
-  // Тумблер свайпов
   const swipeRow = document.getElementById('swipeRow');
   if (swipeRow) swipeRow.onclick = () => {
     settings.swipeNav = !settings.swipeNav;
     saveSettings(); render();
   };
 
-  // Плитки рабочего пространства
   document.querySelectorAll('[data-tab]').forEach(el => {
     el.onclick = () => {
       const tab = el.getAttribute('data-tab');
@@ -140,7 +135,6 @@ function bindContent() {
     };
   });
 
-  // Сводные карточки
   document.querySelectorAll('[data-summary]').forEach(el => {
     el.onclick = () => {
       const tab = el.getAttribute('data-summary');
@@ -150,7 +144,6 @@ function bindContent() {
     };
   });
 
-  // Категории
   document.querySelectorAll('[data-cat]').forEach(card => {
     card.onclick = (e) => {
       const id = card.getAttribute('data-cat');
@@ -174,7 +167,6 @@ function bindContent() {
     };
   });
 
-  // Объекты
   document.querySelectorAll('[data-obj]').forEach(card => {
     card.onclick = (e) => {
       const id = card.getAttribute('data-obj');
@@ -200,7 +192,6 @@ function bindContent() {
     };
   });
 
-  // Задачи
   document.querySelectorAll('[data-task]').forEach(card => {
     card.onclick = (e) => {
       const id = card.getAttribute('data-task');
