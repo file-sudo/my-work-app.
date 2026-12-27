@@ -533,3 +533,10 @@ html, body {
 .panel .row-arrow {
   margin-left: auto;
 }
+
+/* ================= SPLASH ================= */
+.splash-logo-img {
+  width: 96px;
+  height: 96px;
+  display: block;
+}
