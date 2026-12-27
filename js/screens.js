@@ -1,12 +1,13 @@
 /* ================= РЕНДЕР ЭКРАНОВ ================= */
-/* Версия sw.js: my-work-v20 */
+/* Версия sw.js: my-work-v21 */
 
 function renderSplash() {
   return `
     <div class="splash">
       <div class="splash-expand"></div>
       <div class="splash-cat">
-        <img src="./icons/icon.svg" alt="Логотип" class="splash-logo-img">
+        <img src="./icons/icon.svg" alt="Логотип" class="splash-logo-img"
+             onerror="this.src='${getIconDataUrl()}'">
       </div>
     </div>
   `;
@@ -248,12 +249,7 @@ function renderDeadlines() {
     cat.objects.forEach(obj => {
       obj.tasks.forEach(task => {
         if (task.date && !task.done) {
-          items.push({
-            title: task.title,
-            date: task.date,
-            cat: cat.name,
-            obj: obj.name
-          });
+          items.push({ title: task.title, date: task.date, cat: cat.name, obj: obj.name });
         }
       });
     });
@@ -294,11 +290,8 @@ function renderArchive() {
       obj.tasks.forEach(task => {
         if (task.done) {
           items.push({
-            title: task.title,
-            date: task.date || '',
-            desc: task.desc || '',
-            cat: cat.name,
-            obj: obj.name
+            title: task.title, date: task.date || '',
+            desc: task.desc || '', cat: cat.name, obj: obj.name
           });
         }
       });
@@ -389,6 +382,12 @@ function renderThemeSettings() {
             style="background:${c.value}"></button>
   `).join('');
 
+  const iconDots = ICON_COLORS.map(c => `
+    <button class="color-dot ${settings.iconColor === c.value ? 'active' : ''}"
+            data-icon-color="${c.value}" title="${c.name}"
+            style="background:${c.value}"></button>
+  `).join('');
+
   return `
     <div class="settings-list" style="padding-top:8px;">
       <div class="row" id="themeRow">
@@ -407,6 +406,16 @@ function renderThemeSettings() {
           <div class="row-sub">Выбери один из 7 цветов</div>
         </div>
         <div class="color-palette">${colorDots}</div>
+      </div>
+
+      <div class="row" style="flex-direction:column; align-items:flex-start; gap:12px;">
+        <div class="row-ico">🐱</div>
+        <div class="row-main">
+          <div class="row-title">Цвет иконки</div>
+          <div class="row-sub">Иконка приложения и splash</div>
+        </div>
+        <div class="icon-preview"><img id="iconPreview" src="${getIconDataUrl()}" alt="Иконка"></div>
+        <div class="color-palette">${iconDots}</div>
       </div>
     </div>
   `;
