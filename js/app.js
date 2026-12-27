@@ -66,9 +66,12 @@ function getHeader() {
   }
   else if (currentTab !== 'workspace') { showBack = true; }
 
+  // Кнопка «назад» показывается только если свайпы выключены
+  const showBackButton = showBack && !settings.swipeNav;
+
   return `
     <div class="topbar">
-      ${showBack ? '<button class="icon-btn" id="btnBack">←</button>' : ''}
+      ${showBackButton ? '<button class="icon-btn" id="btnBack">←</button>' : ''}
       <div class="topbar-title">${title}</div>
     </div>
   `;
@@ -282,13 +285,13 @@ window.addEventListener('touchend', (e) => {
 
   if (Math.abs(dx) < Math.abs(dy) || Math.abs(dx) < 60) return;
 
-  // Если мы внутри вложенных экранов — свайп справа налево = назад
+  // Внутри вложенных экранов — свайп справа налево = назад
   if (view.level !== 'workspace' && view.level !== 'splash') {
     if (dx < 0) goBack();
     return;
   }
 
-  // На главном экране — переключение рабочих зон
+  // На главном экране — переключение зон
   if (dx < 0) switchTab(1);
   else switchTab(-1);
 }, { passive: true });
