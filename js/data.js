@@ -108,7 +108,6 @@ function saveSettings() {
   catch (e) {}
 }
 
-/* ---------- Палитра акцента ---------- */
 const ACCENT_COLORS = [
   { name: 'Фиолетовый', value: '#7c5cff' },
   { name: 'Красный', value: '#e05a6a' },
@@ -119,7 +118,6 @@ const ACCENT_COLORS = [
   { name: 'Розовый', value: '#e86bb0' }
 ];
 
-/* ---------- Палитра цвета панелей / вкладок ---------- */
 const BLOCK_COLORS = [
   { name: 'Фиолетовый', value: '#4b3a9e' },
   { name: 'Тёмно-синий', value: '#2f3e8f' },
@@ -130,7 +128,6 @@ const BLOCK_COLORS = [
   { name: 'Бирюзовый', value: '#1f6f7a' }
 ];
 
-/* ---------- Генерация иконки с выбранным цветом ---------- */
 const ICON_COLORS = [
   { name: 'Бордовый', value: '#b31b2b' },
   { name: 'Фиолетовый', value: '#7c5cff' },
@@ -141,7 +138,7 @@ const ICON_COLORS = [
   { name: 'Розовый', value: '#e86bb0' }
 ];
 
-function buildIconSvg(color) {
+function buildCatSvg(color) {
   const c = color || settings.iconColor || '#b31b2b';
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
     <rect width="120" height="120" rx="26" fill="#111217"/>
@@ -154,6 +151,19 @@ function buildIconSvg(color) {
   </svg>`;
 }
 
-function getIconDataUrl(color) {
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(buildIconSvg(color));
+function getCatIcon(color) {
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(buildCatSvg(color));
+}
+
+function getIconDataUrl(color) { return getCatIcon(color); }
+
+function updateFavicon() {
+  let link = document.querySelector('link[rel="icon"]');
+  if (!link) {
+    link = document.createElement('link');
+    link.rel = 'icon';
+    document.head.appendChild(link);
+  }
+  link.type = 'image/svg+xml';
+  link.href = getCatIcon();
 }
