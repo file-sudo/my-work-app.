@@ -1,5 +1,5 @@
 /* ================= ЛОГИКА ПРИЛОЖЕНИЯ ================= */
-/* Версия sw.js: my-work-v22 */
+/* Версия sw.js: my-work-v23 */
 
 let view = { level: 'splash', categoryId: null, objectId: null, placeholderTitle: '' };
 let currentTab = 'workspace';
@@ -143,6 +143,17 @@ function getHeader() {
   else if (view.level === 'tasks') title = getObject(view.categoryId, view.objectId)?.name || '';
   else if (view.level === 'theme') title = 'Тема и цвета';
   else if (view.level === 'placeholder') title = view.placeholderTitle || 'Скоро';
+
+  if (currentTab === 'workspace' && view.level === 'workspace') {
+    return `
+      <div class="topbar">
+        <div class="topbar-brand">
+          <img src="${getCatIcon()}" alt="">
+          <span>R</span>
+        </div>
+      </div>
+    `;
+  }
 
   return `<div class="topbar"><div class="topbar-title">${esc(title)}</div></div>`;
 }
