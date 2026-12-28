@@ -1,5 +1,5 @@
 /* ================= РЕНДЕР ЭКРАНОВ ================= */
-/* Версия sw.js: my-work-v22 */
+/* Версия sw.js: my-work-v23 */
 
 function renderSplash() {
   return `
@@ -62,34 +62,33 @@ function renderWorkspace() {
   const totalObjs = state.categories.reduce((s,c)=>s+c.objects.length,0);
   const totalTasks = state.categories.reduce((s,c)=>s+countTasks(c),0);
   const activeTasks = state.categories.reduce((s,c)=>s+countActiveTasks(c),0);
-  const catIcon = getCatIcon();
 
   return `
     <div class="workspace">
       <div class="ws-title">Моя работа</div>
       <div class="grid">
         <div class="tile" data-tab="categories">
-          <div class="tile-icon"><img src="${catIcon}" alt=""></div>
+          <div class="tile-icon">📁</div>
           <div><div class="tile-name">Категории</div><div class="tile-sub">${totalCats} категорий</div></div>
         </div>
         <div class="tile" data-tab="objects">
-          <div class="tile-icon"><img src="${catIcon}" alt=""></div>
+          <div class="tile-icon">🏠</div>
           <div><div class="tile-name">Объекты</div><div class="tile-sub">${totalObjs} объектов</div></div>
         </div>
         <div class="tile" data-tab="activeTasks">
-          <div class="tile-icon"><img src="${catIcon}" alt=""></div>
+          <div class="tile-icon">✅</div>
           <div><div class="tile-name">Задачи</div><div class="tile-sub">${activeTasks} активных</div></div>
         </div>
         <div class="tile" data-tab="deadlines">
-          <div class="tile-icon"><img src="${catIcon}" alt=""></div>
+          <div class="tile-icon">⏰</div>
           <div><div class="tile-name">Сроки</div><div class="tile-sub">ближайшие даты</div></div>
         </div>
         <div class="tile" data-tab="analytics">
-          <div class="tile-icon"><img src="${catIcon}" alt=""></div>
+          <div class="tile-icon">📊</div>
           <div><div class="tile-name">Аналитика</div><div class="tile-sub">${totalTasks} задач</div></div>
         </div>
         <div class="tile" data-tab="settings">
-          <div class="tile-icon"><img src="${catIcon}" alt=""></div>
+          <div class="tile-icon">⚙️</div>
           <div><div class="tile-name">Настройки</div><div class="tile-sub">тема и цвета</div></div>
         </div>
       </div>
@@ -283,6 +282,7 @@ function renderDeadlines() {
   });
 
   items.sort((a,b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const catIcon = getCatIcon();
 
   const rows = items.slice(0, 20).map(item => `
     <div class="dash-row">
@@ -298,7 +298,7 @@ function renderDeadlines() {
   return `
     <div class="dash-wrap">
       <div class="dash-card">
-        <div class="dash-block"></div>
+        <div class="dash-block"><img src="${catIcon}" alt=""></div>
         <div class="dash-lines">
           <div class="dash-title">Ближайшие сроки</div>
           <div class="dash-sub">${items.length} активных задач с датой</div>
