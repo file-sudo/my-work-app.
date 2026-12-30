@@ -1,7 +1,8 @@
 /* ================= ХРАНИЛИЩЕ ДАННЫХ + FIREBASE ================= */
-/* Версия sw.js: my-work-v22 */
+/* Версия sw.js: my-work-v23 */
 
 const STORAGE_KEY = 'my_work_app_v1';
+const SETTINGS_KEY = 'my_work_settings_v1';
 const FIREBASE_PATH = 'my_work_data';
 
 function uid() {
@@ -73,6 +74,14 @@ function loadState() {
   return seedData();
 }
 
+function loadSettings() {
+  try {
+    const raw = localStorage.getItem(SETTINGS_KEY);
+    if (raw) return JSON.parse(raw);
+  } catch (e) {}
+  return { swipeNav: true, theme: 'dark', accent: '#7c5cff' };
+}
+
 let state = loadState();
 let settings = loadSettings();
 
@@ -85,28 +94,12 @@ function saveState() {
   syncToFirebase();
 }
 
-/* ---------- Настройки ---------- */
-const SETTINGS_KEY = 'my_work_settings_v1';
-
-function loadSettings() {
-  try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch (e) {}
-  return {
-    swipeNav: true,
-    theme: 'dark',
-    accent: '#7c5cff'
-  };
-}
-
 function saveSettings() {
   try {
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   } catch (e) {}
 }
 
-/* ---------- Хелперы ---------- */
 function getCategory(id) {
   return state.categories.find(c => c.id === id);
 }
@@ -126,7 +119,7 @@ function countActiveTasks(cat) {
   );
 }
 
-/* ---------- Firebase синхронизация ---------- */
+/* ---------- Firebase ---------- */
 let firebaseReady = false;
 let pendingSync = false;
 
@@ -147,32 +140,24 @@ function initFirebaseSync() {
   if (!window.firebaseDB) return;
   firebaseReady = true;
   const { ref, get, onValue, db } = window.firebaseDB;
-
   const dataRef = ref(db, FIREBASE_PATH);
 
-  // Подтягиваем данные из Firebase при старте
   get(dataRef).then(snapshot => {
     const remote = snapshot.val();
     if (remote && remote.categories) {
       state = remote;
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       render();
     } else {
-      // В базе пусто — отправляем локальные данные
       syncToFirebase();
     }
   }).catch(err => console.warn('Ошибка чтения Firebase:', err));
 
-  // Слушаем изменения в реальном времени
   onValue(dataRef, snapshot => {
     const remote = snapshot.val();
     if (remote && remote.categories) {
       state = remote;
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-      } catch (e) {}
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
       render();
     }
   });
@@ -187,7 +172,6 @@ window.addEventListener('firebase-ready', () => {
   initFirebaseSync();
 });
 
-// Если интернет появился — отправим накопленное
 window.addEventListener('online', () => {
   if (firebaseReady) syncToFirebase();
 });
