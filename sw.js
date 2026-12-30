@@ -1,5 +1,6 @@
 /* Service Worker для офлайн-режима */
-const CACHE_NAME = 'my-work-v25';
+/* Версия: my-work-v26 */
+const CACHE_NAME = 'my-work-v22';
 const ASSETS = [
   './',
   './index.html',
@@ -30,19 +31,19 @@ self.addEventListener('activate', (event) => {
 });
 
 self.addEventListener('fetch', (event) => {
-  if (event.request.mode === 'navigate') {
-    event.respondWith(
-      fetch(event.request).catch(() => caches.match('./index.html'))
-    );
+  // Запросы к Firebase (gstatic, firebaseio и т.п.) не кэшируем
+  const url = event.request.url;
+  if (url.includes('gstatic.com') || url.includes('firebase') || url.includes('googleapis.com')) {
     return;
   }
 
   event.respondWith(
     caches.match(event.request).then((cached) => {
       return cached || fetch(event.request).then((res) => {
-        const copy = res.clone();
-        caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy));
-        return res;
+        return caches.open(CACHE_NAME).then((cache) => {
+          cache.put(event.request, res.clone());
+          return res;
+        });
       }).catch(() => cached);
     })
   );
