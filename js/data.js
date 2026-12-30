@@ -1,5 +1,8 @@
-/* ================= ХРАНИЛИЩЕ ДАННЫХ ================= */
+/* ================= ХРАНИЛИЩЕ ДАННЫХ + FIREBASE ================= */
+/* Версия sw.js: my-work-v22 */
+
 const STORAGE_KEY = 'my_work_app_v1';
+const FIREBASE_PATH = 'my_work_data';
 
 function uid() {
   return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
@@ -64,27 +67,25 @@ function loadState() {
       const d = JSON.parse(raw);
       if (d && d.categories) return d;
     }
-  } catch (e) { console.warn('Ошибка загрузки данных:', e); }
+  } catch (e) {
+    console.warn('Ошибка загрузки данных:', e);
+  }
   return seedData();
 }
 
 let state = loadState();
+let settings = loadSettings();
 
 function saveState() {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
-  catch (e) { console.warn('Ошибка сохранения:', e); }
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (e) {
+    console.warn('Ошибка сохранения локально:', e);
+  }
+  syncToFirebase();
 }
 
-function getCategory(id) { return state.categories.find(c => c.id === id); }
-function getObject(catId, objId) {
-  const c = getCategory(catId);
-  return c ? c.objects.find(o => o.id === objId) : null;
-}
-function countTasks(cat) { return cat.objects.reduce((sum, o) => sum + o.tasks.length, 0); }
-function countActiveTasks(cat) {
-  return cat.objects.reduce((sum, o) => sum + o.tasks.filter(t => !t.done).length, 0);
-}
-
+/* ---------- Настройки ---------- */
 const SETTINGS_KEY = 'my_work_settings_v1';
 
 function loadSettings() {
@@ -95,73 +96,98 @@ function loadSettings() {
   return {
     swipeNav: true,
     theme: 'dark',
-    accent: '#7c5cff',
-    iconColor: '#b31b2b',
-    blockColor: '#4b3a9e'
+    accent: '#7c5cff'
   };
 }
 
-let settings = loadSettings();
-
 function saveSettings() {
-  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); }
-  catch (e) {}
+  try {
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  } catch (e) {}
 }
 
-const ACCENT_COLORS = [
-  { name: 'Фиолетовый', value: '#7c5cff' },
-  { name: 'Красный', value: '#e05a6a' },
-  { name: 'Синий', value: '#4a7dff' },
-  { name: 'Жёлто-зелёный', value: '#9bc53d' },
-  { name: 'Оранжевый', value: '#ff8a3d' },
-  { name: 'Бирюзовый', value: '#2ec4b6' },
-  { name: 'Розовый', value: '#e86bb0' }
-];
-
-const BLOCK_COLORS = [
-  { name: 'Фиолетовый', value: '#4b3a9e' },
-  { name: 'Тёмно-синий', value: '#2f3e8f' },
-  { name: 'Бордовый', value: '#7a1f3d' },
-  { name: 'Изумрудный', value: '#1f6b4f' },
-  { name: 'Графитовый', value: '#3a3d4a' },
-  { name: 'Терракотовый', value: '#8a4b2a' },
-  { name: 'Бирюзовый', value: '#1f6f7a' }
-];
-
-const ICON_COLORS = [
-  { name: 'Бордовый', value: '#b31b2b' },
-  { name: 'Фиолетовый', value: '#7c5cff' },
-  { name: 'Синий', value: '#4a7dff' },
-  { name: 'Бирюзовый', value: '#2ec4b6' },
-  { name: 'Оранжевый', value: '#ff8a3d' },
-  { name: 'Зелёный', value: '#4caf7a' },
-  { name: 'Розовый', value: '#e86bb0' }
-];
-
-function buildCatSvg(color) {
-  const c = color || settings.iconColor || '#b31b2b';
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">
-    <path d="M30 46 L38 22 L54 38 L66 38 L82 22 L90 46 Q92 88 60 96 Q28 88 30 46 Z" fill="${c}"/>
-    <circle cx="46" cy="60" r="5" fill="#111217"/>
-    <circle cx="74" cy="60" r="5" fill="#111217"/>
-    <path d="M54 72 Q60 78 66 72" stroke="#111217" stroke-width="4" fill="none" stroke-linecap="round"/>
-    <path d="M60 66 L60 70" stroke="#111217" stroke-width="3" stroke-linecap="round"/>
-  </svg>`;
+/* ---------- Хелперы ---------- */
+function getCategory(id) {
+  return state.categories.find(c => c.id === id);
 }
 
-function getCatIcon(color) {
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(buildCatSvg(color));
+function getObject(catId, objId) {
+  const c = getCategory(catId);
+  return c ? c.objects.find(o => o.id === objId) : null;
 }
 
-function getIconDataUrl(color) { return getCatIcon(color); }
+function countTasks(cat) {
+  return cat.objects.reduce((sum, o) => sum + o.tasks.length, 0);
+}
 
-function updateFavicon() {
-  let link = document.querySelector('link[rel="icon"]');
-  if (!link) {
-    link = document.createElement('link');
-    link.rel = 'icon';
-    document.head.appendChild(link);
+function countActiveTasks(cat) {
+  return cat.objects.reduce(
+    (sum, o) => sum + o.tasks.filter(t => !t.done).length, 0
+  );
+}
+
+/* ---------- Firebase синхронизация ---------- */
+let firebaseReady = false;
+let pendingSync = false;
+
+function syncToFirebase() {
+  if (!window.firebaseDB) {
+    pendingSync = true;
+    return;
   }
-  link.type = 'image/svg+xml';
-  link.href = getCatIcon();
+  const { ref, set, db } = window.firebaseDB;
+  try {
+    set(ref(db, FIREBASE_PATH), state);
+  } catch (e) {
+    console.warn('Ошибка синхронизации:', e);
+  }
 }
+
+function initFirebaseSync() {
+  if (!window.firebaseDB) return;
+  firebaseReady = true;
+  const { ref, get, onValue, db } = window.firebaseDB;
+
+  const dataRef = ref(db, FIREBASE_PATH);
+
+  // Подтягиваем данные из Firebase при старте
+  get(dataRef).then(snapshot => {
+    const remote = snapshot.val();
+    if (remote && remote.categories) {
+      state = remote;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      render();
+    } else {
+      // В базе пусто — отправляем локальные данные
+      syncToFirebase();
+    }
+  }).catch(err => console.warn('Ошибка чтения Firebase:', err));
+
+  // Слушаем изменения в реальном времени
+  onValue(dataRef, snapshot => {
+    const remote = snapshot.val();
+    if (remote && remote.categories) {
+      state = remote;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch (e) {}
+      render();
+    }
+  });
+
+  if (pendingSync) {
+    pendingSync = false;
+    syncToFirebase();
+  }
+}
+
+window.addEventListener('firebase-ready', () => {
+  initFirebaseSync();
+});
+
+// Если интернет появился — отправим накопленное
+window.addEventListener('online', () => {
+  if (firebaseReady) syncToFirebase();
+});
