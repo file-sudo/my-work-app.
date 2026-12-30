@@ -6,7 +6,7 @@ function renderSplash() {
     <div class="splash">
       <div class="splash-expand"></div>
       <div class="splash-cat">
-        <img src="${getCatIcon()}" alt="Логотип" class="splash-logo-img">
+        <img src="./icons/icon.svg" alt="Логотип" class="splash-logo-img">
       </div>
     </div>
   `;
@@ -23,8 +23,6 @@ function renderCrumbs() {
     const cat = getCategory(view.categoryId);
     parts.push({ label: 'Категории', action: 'categories' });
     parts.push({ label: cat ? cat.name : '…', action: 'objects', current: true });
-  } else if (view.level === 'allObjects') {
-    parts.push({ label: 'Объекты', action: 'allObjects', current: true });
   } else if (view.level === 'tasks') {
     const cat = getCategory(view.categoryId);
     const obj = getObject(view.categoryId, view.objectId);
@@ -34,9 +32,6 @@ function renderCrumbs() {
   } else if (view.level === 'theme') {
     parts.push({ label: 'Настройки', action: 'settings' });
     parts.push({ label: 'Тема и цвета', action: 'theme', current: true });
-  } else if (view.level === 'placeholder') {
-    parts.push({ label: 'Настройки', action: 'settings' });
-    parts.push({ label: view.placeholderTitle || '…', action: 'placeholder', current: true });
   } else {
     const tabTitles = {
       activeTasks: 'Задачи',
@@ -62,80 +57,94 @@ function renderWorkspace() {
   const totalObjs = state.categories.reduce((s,c)=>s+c.objects.length,0);
   const totalTasks = state.categories.reduce((s,c)=>s+countTasks(c),0);
   const activeTasks = state.categories.reduce((s,c)=>s+countActiveTasks(c),0);
+  const doneTasks = totalTasks - activeTasks;
+  const pct = totalTasks ? Math.round(doneTasks / totalTasks * 100) : 0;
 
   return `
     <div class="workspace">
-      <div class="ws-title">Моя работа</div>
-      <div class="grid">
-        <div class="tile" data-tab="categories">
-          <div class="tile-icon">📁</div>
-          <div><div class="tile-name">Категории</div><div class="tile-sub">${totalCats} категорий</div></div>
+      <div class="grid-dashboard">
+        <div class="dash-card dash-cat" data-tab="categories">
+          <div class="dash-ico">📁</div>
+          <div class="dash-main">
+            <div class="dash-name">Категории</div>
+            <div class="dash-sub">${totalCats} категорий · ${totalObjs} объектов · ${totalTasks} задач</div>
+          </div>
+          <div class="dash-ring" style="background:conic-gradient(#fff 0 ${pct}%, rgba(255,255,255,.2) ${pct}% 100%)">
+            <i></i>
+          </div>
         </div>
-        <div class="tile" data-tab="objects">
-          <div class="tile-icon">🏠</div>
-          <div><div class="tile-name">Объекты</div><div class="tile-sub">${totalObjs} объектов</div></div>
+
+        <div class="dash-card dash-blue" data-tab="workspace">
+          <div class="dash-ico">🏠</div>
+          <div class="dash-main">
+            <div class="dash-name">Объекты</div>
+            <div class="dash-sub">${totalObjs} объектов</div>
+          </div>
+          <div class="dash-num">${totalObjs}</div>
         </div>
-        <div class="tile" data-tab="activeTasks">
-          <div class="tile-icon">✅</div>
-          <div><div class="tile-name">Задачи</div><div class="tile-sub">${activeTasks} активных</div></div>
+
+        <div class="dash-card dash-red" data-tab="activeTasks">
+          <div class="dash-ico">✅</div>
+          <div class="dash-main">
+            <div class="dash-name">Задачи</div>
+            <div class="dash-sub">${activeTasks} активных</div>
+          </div>
+          <div class="dash-num">${activeTasks}<small>акт.</small></div>
         </div>
-        <div class="tile" data-tab="deadlines">
-          <div class="tile-icon">⏰</div>
-          <div><div class="tile-name">Сроки</div><div class="tile-sub">ближайшие даты</div></div>
+
+        <div class="dash-card dash-green" data-tab="deadlines">
+          <div class="dash-ico">⏰</div>
+          <div class="dash-main">
+            <div class="dash-name">Сроки</div>
+            <div class="dash-sub">ближайшие даты</div>
+          </div>
+          <div class="dash-num">18<small>с датой</small></div>
         </div>
-        <div class="tile" data-tab="analytics">
-          <div class="tile-icon">📊</div>
-          <div><div class="tile-name">Аналитика</div><div class="tile-sub">${totalTasks} задач</div></div>
+
+        <div class="dash-card dash-orange" data-tab="analytics">
+          <div class="dash-ico">📊</div>
+          <div class="dash-main">
+            <div class="dash-name">Аналитика</div>
+            <div class="dash-sub">${totalTasks} задач</div>
+          </div>
+          <div class="dash-num">${pct}%<small>готово</small></div>
         </div>
-        <div class="tile" data-tab="settings">
-          <div class="tile-icon">⚙️</div>
-          <div><div class="tile-name">Настройки</div><div class="tile-sub">тема и цвета</div></div>
+
+        <div class="dash-card dash-purple" data-tab="settings">
+          <div class="dash-ico">⚙️</div>
+          <div class="dash-main">
+            <div class="dash-name">Настройки</div>
+            <div class="dash-sub">тема и цвета</div>
+          </div>
         </div>
       </div>
-    </div>
-  `;
-}
-
-function renderAllObjects() {
-  const items = [];
-  state.categories.forEach(cat => {
-    cat.objects.forEach(obj => {
-      items.push({
-        catId: cat.id, objId: obj.id, name: obj.name, catName: cat.name,
-        tasks: obj.tasks.length, active: obj.tasks.filter(t=>!t.done).length
-      });
-    });
-  });
-
-  const rows = items.map(item => `
-    <div class="card" data-all-obj="${item.catId}:${item.objId}">
-      <div class="card-main">
-        <div class="card-title">${esc(item.name)}</div>
-        <div class="card-sub">${esc(item.catName)} · ${item.tasks} задач · ${item.active} активных</div>
-      </div>
-    </div>
-  `).join('');
-
-  return `
-    <div class="list-wrap">
-      ${rows || '<div class="empty">Нет объектов</div>'}
     </div>
   `;
 }
 
 function renderCategories() {
-  const cats = state.categories.map(cat => `
-    <div class="card" data-cat="${cat.id}">
-      <div class="card-main">
-        <div class="card-title">${esc(cat.name)}</div>
-        <div class="card-sub">${cat.objects.length} объектов · ${countTasks(cat)} задач</div>
+  const cats = state.categories.map(cat => {
+    const total = countTasks(cat);
+    const done = cat.objects.reduce((s,obj)=>s+obj.tasks.filter(t=>t.done).length,0);
+    const pct = total ? Math.round(done / total * 100) : 0;
+
+    return `
+      <div class="card cat-card" data-cat="${cat.id}">
+        <div class="cat-ring" style="background:conic-gradient(var(--accent) 0 ${pct}%, var(--card2) ${pct}% 100%)">
+          <div class="cat-ring-inner">${pct}%</div>
+        </div>
+        <div class="card-main">
+          <div class="card-title">${esc(cat.name)}</div>
+          <div class="card-sub">${cat.objects.length} объектов · ${total} задач</div>
+        </div>
+        <div class="actions">
+          <button class="act" data-edit>✎</button>
+          <button class="act del" data-del>🗑</button>
+        </div>
       </div>
-      <div class="actions">
-        <button class="act" data-edit>✎</button>
-        <button class="act del" data-del>🗑</button>
-      </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
+
   return `
     <div class="list-wrap">
       ${cats || '<div class="empty">Нет категорий</div>'}
@@ -148,18 +157,27 @@ function renderObjects() {
   const cat = getCategory(view.categoryId);
   if (!cat) return '<div class="empty">Категория не найдена</div>';
 
-  const objs = cat.objects.map(obj => `
-    <div class="card" data-obj="${obj.id}">
-      <div class="card-main">
-        <div class="card-title">${esc(obj.name)}</div>
-        <div class="card-sub">${obj.tasks.length} задач · ${obj.tasks.filter(t=>!t.done).length} активных</div>
+  const objs = cat.objects.map(obj => {
+    const total = obj.tasks.length;
+    const done = obj.tasks.filter(t=>t.done).length;
+    const pct = total ? Math.round(done / total * 100) : 0;
+
+    return `
+      <div class="card cat-card" data-obj="${obj.id}">
+        <div class="cat-ring" style="background:conic-gradient(var(--accent) 0 ${pct}%, var(--card2) ${pct}% 100%)">
+          <div class="cat-ring-inner">${pct}%</div>
+        </div>
+        <div class="card-main">
+          <div class="card-title">${esc(obj.name)}</div>
+          <div class="card-sub">${total} задач · ${total - done} активных</div>
+        </div>
+        <div class="actions">
+          <button class="act" data-edit>✎</button>
+          <button class="act del" data-del>🗑</button>
+        </div>
       </div>
-      <div class="actions">
-        <button class="act" data-edit>✎</button>
-        <button class="act del" data-del>🗑</button>
-      </div>
-    </div>
-  `).join('');
+    `;
+  }).join('');
 
   return `
     <div class="list-wrap">
@@ -202,8 +220,11 @@ function renderActiveTasks() {
       obj.tasks.forEach(task => {
         if (!task.done) {
           items.push({
-            title: task.title, date: task.date || '',
-            desc: task.desc || '', cat: cat.name, obj: obj.name
+            title: task.title,
+            date: task.date || '',
+            desc: task.desc || '',
+            cat: cat.name,
+            obj: obj.name
           });
         }
       });
@@ -231,7 +252,6 @@ function renderTasksAnalytics() {
   const done = state.categories.reduce((s,c)=>s+c.objects.reduce((o,obj)=>o+obj.tasks.filter(t=>t.done).length,0),0);
   const active = total - done;
   const pct = total ? Math.round(done / total * 100) : 0;
-  const catIcon = getCatIcon();
 
   const rows = state.categories.map(cat => {
     const cTotal = countTasks(cat);
@@ -239,7 +259,7 @@ function renderTasksAnalytics() {
     const cPct = cTotal ? Math.round(cDone / cTotal * 100) : 0;
     return `
       <div class="an-row">
-        <div class="an-thumb"><img src="${catIcon}" alt=""></div>
+        <div class="an-thumb"></div>
         <div class="an-lines">
           <div class="an-line-title">${esc(cat.name)}</div>
           <div class="line w80"></div>
@@ -282,7 +302,6 @@ function renderDeadlines() {
   });
 
   items.sort((a,b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
-  const catIcon = getCatIcon();
 
   const rows = items.slice(0, 20).map(item => `
     <div class="dash-row">
@@ -297,8 +316,8 @@ function renderDeadlines() {
 
   return `
     <div class="dash-wrap">
-      <div class="dash-card">
-        <div class="dash-block"><img src="${catIcon}" alt=""></div>
+      <div class="dash-card2">
+        <div class="dash-block"></div>
         <div class="dash-lines">
           <div class="dash-title">Ближайшие сроки</div>
           <div class="dash-sub">${items.length} активных задач с датой</div>
@@ -316,10 +335,7 @@ function renderArchive() {
     cat.objects.forEach(obj => {
       obj.tasks.forEach(task => {
         if (task.done) {
-          items.push({
-            title: task.title, date: task.date || '',
-            desc: task.desc || '', cat: cat.name, obj: obj.name
-          });
+          items.push({ title: task.title, date: task.date || '', desc: task.desc || '', cat: cat.name, obj: obj.name });
         }
       });
     });
@@ -345,6 +361,16 @@ function renderArchive() {
   `;
 }
 
+const ACCENT_COLORS = [
+  { name: 'Фиолетовый', value: '#7c5cff' },
+  { name: 'Красный', value: '#e05a6a' },
+  { name: 'Синий', value: '#4a7dff' },
+  { name: 'Жёлто-зелёный', value: '#9bc53d' },
+  { name: 'Оранжевый', value: '#ff8a3d' },
+  { name: 'Бирюзовый', value: '#2ec4b6' },
+  { name: 'Розовый', value: '#e86bb0' }
+];
+
 function renderSettings() {
   return `
     <div class="settings-panels">
@@ -353,24 +379,16 @@ function renderSettings() {
         <div class="panel-text">Тема и цвета</div>
         <div class="row-arrow">›</div>
       </div>
+      <div class="panel">
+        <div class="panel-icon">🗂</div>
+        <div class="panel-text">Рабочие пространства</div>
+      </div>
     </div>
 
     <div class="settings-list">
-      <div class="row" data-placeholder="updates">
-        <div class="row-ico">🔔</div>
-        <div class="row-main"><div class="row-title">Обновления</div><div class="row-sub">Что нового</div></div>
-        <div class="row-arrow">›</div>
-      </div>
-      <div class="row" data-placeholder="bug">
-        <div class="row-ico">🐞</div>
-        <div class="row-main"><div class="row-title">Сообщение о баге</div><div class="row-sub">Рассказать о проблеме</div></div>
-        <div class="row-arrow">›</div>
-      </div>
-      <div class="row" data-placeholder="feedback">
-        <div class="row-ico">✉️</div>
-        <div class="row-main"><div class="row-title">Отзыв</div><div class="row-sub">Поделиться мнением</div></div>
-        <div class="row-arrow">›</div>
-      </div>
+      <div class="row"><div class="row-ico">🔔</div><div class="row-main"><div class="row-title">Обновления</div><div class="row-sub">Что нового</div></div><div class="row-arrow">›</div></div>
+      <div class="row"><div class="row-ico">🐞</div><div class="row-main"><div class="row-title">Сообщение о баге</div><div class="row-sub">Рассказать о проблеме</div></div><div class="row-arrow">›</div></div>
+      <div class="row"><div class="row-ico">✉️</div><div class="row-main"><div class="row-title">Отзыв</div><div class="row-sub">Поделиться мнением</div></div><div class="row-arrow">›</div></div>
 
       <div class="row" id="exportRow">
         <div class="row-ico">📤</div>
@@ -389,21 +407,9 @@ function renderSettings() {
 function renderThemeSettings() {
   const themeIsDark = settings.theme !== 'light';
 
-  const accentDots = ACCENT_COLORS.map(c => `
+  const colorDots = ACCENT_COLORS.map(c => `
     <button class="color-dot ${settings.accent === c.value ? 'active' : ''}"
             data-accent="${c.value}" title="${c.name}"
-            style="background:${c.value}"></button>
-  `).join('');
-
-  const blockDots = BLOCK_COLORS.map(c => `
-    <button class="color-dot ${settings.blockColor === c.value ? 'active' : ''}"
-            data-block-color="${c.value}" title="${c.name}"
-            style="background:${c.value}"></button>
-  `).join('');
-
-  const iconDots = ICON_COLORS.map(c => `
-    <button class="color-dot ${settings.iconColor === c.value ? 'active' : ''}"
-            data-icon-color="${c.value}" title="${c.name}"
             style="background:${c.value}"></button>
   `).join('');
 
@@ -422,39 +428,10 @@ function renderThemeSettings() {
         <div class="row-ico">🎯</div>
         <div class="row-main">
           <div class="row-title">Цвет акцента</div>
-          <div class="row-sub">Кнопки, кольцо, плашки</div>
+          <div class="row-sub">Выбери один из 7 цветов</div>
         </div>
-        <div class="color-palette">${accentDots}</div>
+        <div class="color-palette">${colorDots}</div>
       </div>
-
-      <div class="row" style="flex-direction:column; align-items:flex-start; gap:12px;">
-        <div class="row-ico">🧱</div>
-        <div class="row-main">
-          <div class="row-title">Цвет панелей</div>
-          <div class="row-sub">Плитки, архив, миниатюры</div>
-        </div>
-        <div class="color-palette">${blockDots}</div>
-      </div>
-
-      <div class="row" style="flex-direction:column; align-items:flex-start; gap:12px;">
-        <div class="row-ico">🐱</div>
-        <div class="row-main">
-          <div class="row-title">Цвет иконки</div>
-          <div class="row-sub">Иконка приложения, splash, плитки</div>
-        </div>
-        <div class="icon-preview"><img id="iconPreview" src="${getCatIcon()}" alt="Иконка"></div>
-        <div class="color-palette">${iconDots}</div>
-      </div>
-    </div>
-  `;
-}
-
-function renderPlaceholder() {
-  const title = esc(view.placeholderTitle || 'Скоро');
-  return `
-    <div class="list-wrap">
-      <div class="empty">Раздел «${title}» в разработке.</div>
-      <div class="placeholder-note">Эта заглушка временная. Функция появится в одном из следующих обновлений.</div>
     </div>
   `;
 }
