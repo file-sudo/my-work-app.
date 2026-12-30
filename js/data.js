@@ -1,177 +1,374 @@
-/* ================= ХРАНИЛИЩЕ ДАННЫХ + FIREBASE ================= */
+/* ================= ЛОГИКА ПРИЛОЖЕНИЯ ================= */
 /* Версия sw.js: my-work-v23 */
 
-const STORAGE_KEY = 'my_work_app_v1';
-const SETTINGS_KEY = 'my_work_settings_v1';
-const FIREBASE_PATH = 'my_work_data';
+let view = { level: 'splash', categoryId: null, objectId: null };
+let currentTab = 'workspace';
 
-function uid() {
-  return Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const appContent = document.getElementById('app-content');
+const appHeader = document.getElementById('app-header');
+
+function render() {
+  appHeader.innerHTML = getHeader();
+  let content = '';
+  if (view.level === 'splash') {
+    content = renderSplash();
+  } else {
+    content = renderCrumbs() + getContent();
+  }
+  appContent.innerHTML = content;
+  bindHeader();
+  bindContent();
 }
 
-function esc(s) {
-  return String(s || '').replace(/[&<>"']/g, m => ({
-    '&': '&amp;', '<': '&lt;', '>': '&gt;',
-    '"': '&quot;', "'": '&#39;'
-  }[m]));
+function getContent() {
+  if (view.level === 'categories') return renderCategories();
+  if (view.level === 'objects') return renderObjects();
+  if (view.level === 'tasks') return renderTasksList();
+
+  if (currentTab === 'workspace') return renderWorkspace();
+  if (currentTab === 'activeTasks') return renderActiveTasks();
+  if (currentTab === 'analytics') return renderTasksAnalytics();
+  if (currentTab === 'deadlines') return renderDeadlines();
+  if (currentTab === 'archive') return renderArchive();
+  if (currentTab === 'settings') {
+    if (view.level === 'theme') return renderThemeSettings();
+    return renderSettings();
+  }
+  return '';
 }
 
-function seedData() {
-  const mkTask = (title, date, desc) => ({ id: uid(), title, date, desc, done: false });
-  const mkObj = (name) => ({ id: uid(), name, tasks: [] });
-  const mkCat = (name) => ({ id: uid(), name, objects: [] });
+function getHeader() {
+  if (view.level === 'splash') return '';
 
-  const cats = [mkCat('МТК'), mkCat('Мастерская'), mkCat('Сараи')];
+  const titleMap = {
+    workspace: '',
+    activeTasks: 'Задачи',
+    analytics: 'Аналитика',
+    deadlines: 'Дедлайны',
+    archive: 'Архив',
+    settings: 'Настройки'
+  };
 
-  cats[0].objects = [mkObj('Сарай №1'), mkObj('Сарай №2'), mkObj('Сарай №3')];
-  cats[0].objects[0].tasks = [
-    mkTask('Освещение', '2026-12-30', 'Замена устаревших ламп на новые светильники'),
-    mkTask('Ворота', '2026-11-15', 'Смазка петель и проверка замка'),
-    mkTask('Пол', '2026-10-01', 'Заделать трещины в бетоне')
-  ];
-  cats[0].objects[1].tasks = [
-    mkTask('Крыша', '2026-09-20', 'Осмотр кровли после дождей'),
-    mkTask('Стены', '2026-08-10', 'Покраска фасада'),
-    mkTask('Инструмент', '2026-07-05', 'Разложить по стеллажам')
-  ];
-  cats[0].objects[2].tasks = [
-    mkTask('Электрика', '2026-06-12', 'Заменить автомат'),
-    mkTask('Окна', '2026-05-18', 'Помыть и утеплить'),
-    mkTask('Двери', '2026-04-22', 'Отрегулировать доводчик')
-  ];
+  let title = titleMap[currentTab] || '';
 
-  cats[1].objects = [mkObj('Верстак №1'), mkObj('Верстак №2'), mkObj('Шкаф с инструментом')];
-  cats[1].objects.forEach((o, i) => {
-    o.tasks = [
-      mkTask('Уборка', '2026-12-0' + (i + 1), 'Убрать рабочее место'),
-      mkTask('Смазка', '2026-11-1' + (i + 1), 'Смазать механизмы'),
-      mkTask('Проверка', '2026-10-1' + (i + 1), 'Проверить исправность')
-    ];
+  if (view.level === 'categories') title = 'Категории';
+  else if (view.level === 'objects') title = getCategory(view.categoryId)?.name || '';
+  else if (view.level === 'tasks') title = getObject(view.categoryId, view.objectId)?.name || '';
+  else if (view.level === 'theme') title = 'Тема и цвета';
+
+  return `
+    <div class="topbar">
+      <div class="topbar-title">${title}</div>
+    </div>
+  `;
+}
+
+function bindHeader() {}
+
+function bindContent() {
+  document.querySelectorAll('[data-crumb]').forEach(el => {
+    el.onclick = () => {
+      const action = el.getAttribute('data-crumb');
+      if (action === 'home') {
+        view = { level: 'workspace', categoryId: null, objectId: null };
+        currentTab = 'workspace';
+      } else if (action === 'categories') {
+        view = { level: 'categories', categoryId: null, objectId: null };
+        currentTab = 'workspace';
+      } else if (action === 'objects') {
+        view = { level: 'objects', categoryId: view.categoryId, objectId: null };
+        currentTab = 'workspace';
+      } else if (action === 'tasks') {
+        view = { level: 'tasks', categoryId: view.categoryId, objectId: view.objectId };
+        currentTab = 'workspace';
+      } else if (action === 'settings') {
+        view = { level: 'workspace', categoryId: null, objectId: null };
+        currentTab = 'settings';
+      } else if (action === 'theme') {
+        view = { level: 'theme', categoryId: null, objectId: null };
+        currentTab = 'settings';
+      } else {
+        view = { level: 'workspace', categoryId: null, objectId: null };
+        currentTab = action;
+      }
+      render();
+    };
   });
 
-  cats[2].objects = [mkObj('Сарай А'), mkObj('Сарай Б'), mkObj('Сарай В')];
-  cats[2].objects.forEach((o, i) => {
-    o.tasks = [
-      mkTask('Кровля', '2026-12-2' + (i + 1), 'Проверить протечки'),
-      mkTask('Стены', '2026-11-2' + (i + 1), 'Осмотреть трещины'),
-      mkTask('Ворота', '2026-10-2' + (i + 1), 'Проверить петли')
-    ];
-  });
+  const btnCat = document.getElementById('btnAddCat');
+  if (btnCat) btnCat.onclick = (e) => {
+    e.stopPropagation();
+    const name = prompt('Название категории:');
+    if (!name) return;
+    state.categories.push({ id: uid(), name, objects: [] });
+    saveState(); render();
+  };
 
-  return { categories: cats };
-}
-
-function loadState() {
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      const d = JSON.parse(raw);
-      if (d && d.categories) return d;
+  const btnObj = document.getElementById('btnAddObj');
+  if (btnObj) btnObj.onclick = (e) => {
+    e.stopPropagation();
+    const name = prompt('Название объекта:');
+    if (!name) return;
+    const cat = getCategory(view.categoryId);
+    if (cat) {
+      cat.objects.push({ id: uid(), name, tasks: [] });
+      saveState(); render();
     }
-  } catch (e) {
-    console.warn('Ошибка загрузки данных:', e);
-  }
-  return seedData();
+  };
+
+  const btnTask = document.getElementById('btnAddTask');
+  if (btnTask) btnTask.onclick = (e) => {
+    e.stopPropagation();
+    const title = prompt('Название задачи:');
+    if (!title) return;
+    const date = prompt('Дата (ГГГГ-ММ-ДД):') || '';
+    const desc = prompt('Описание:') || '';
+    const obj = getObject(view.categoryId, view.objectId);
+    if (obj) {
+      obj.tasks.push({ id: uid(), title, date, desc, done: false });
+      saveState(); render();
+    }
+  };
+
+  document.querySelectorAll('[data-settings-tab]').forEach(el => {
+    el.onclick = () => {
+      const tab = el.getAttribute('data-settings-tab');
+      if (tab === 'theme') {
+        view.level = 'theme';
+        currentTab = 'settings';
+        render();
+      }
+    };
+  });
+
+  const themeRow = document.getElementById('themeRow');
+  if (themeRow) themeRow.onclick = () => {
+    settings.theme = settings.theme === 'light' ? 'dark' : 'light';
+    saveSettings();
+    document.body.classList.toggle('light', settings.theme === 'light');
+    render();
+  };
+
+  document.querySelectorAll('[data-accent]').forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      settings.accent = btn.getAttribute('data-accent');
+      saveSettings();
+      document.documentElement.style.setProperty('--accent', settings.accent);
+      render();
+    };
+  });
+
+  const exportRow = document.getElementById('exportRow');
+  if (exportRow) exportRow.onclick = () => {
+    const dataStr = JSON.stringify(state, null, 2);
+    const blob = new Blob([dataStr], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'my-work-backup.json';
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const importRow = document.getElementById('importRow');
+  if (importRow) importRow.onclick = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json';
+    input.onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const data = JSON.parse(ev.target.result);
+          if (data && data.categories) {
+            state = data;
+            saveState();
+            render();
+            alert('Данные успешно импортированы');
+          } else {
+            alert('Некорректный файл');
+          }
+        } catch (err) {
+          alert('Ошибка чтения файла');
+        }
+      };
+      reader.readAsText(file);
+    };
+    input.click();
+  };
+
+  document.querySelectorAll('[data-tab]').forEach(el => {
+    el.onclick = () => {
+      const tab = el.getAttribute('data-tab');
+      if (tab === 'categories') {
+        view.level = 'categories';
+        view.categoryId = null;
+        view.objectId = null;
+        currentTab = 'workspace';
+      } else if (tab === 'settings') {
+        view.level = 'workspace';
+        currentTab = 'settings';
+      } else {
+        view.level = 'workspace';
+        currentTab = tab;
+      }
+      render();
+    };
+  });
+
+  document.querySelectorAll('[data-cat]').forEach(card => {
+    card.onclick = (e) => {
+      const id = card.getAttribute('data-cat');
+      if (e.target.closest('[data-edit]')) {
+        const cat = getCategory(id);
+        const name = prompt('Новое название:', cat.name);
+        if (name) { cat.name = name; saveState(); render(); }
+        return;
+      }
+      if (e.target.closest('[data-del]')) {
+        if (confirm('Удалить категорию?')) {
+          state.categories = state.categories.filter(c => c.id !== id);
+          saveState(); render();
+        }
+        return;
+      }
+      view.level = 'objects';
+      view.categoryId = id;
+      view.objectId = null;
+      render();
+    };
+  });
+
+  document.querySelectorAll('[data-obj]').forEach(card => {
+    card.onclick = (e) => {
+      const id = card.getAttribute('data-obj');
+      const cat = getCategory(view.categoryId);
+      if (!cat) return;
+
+      if (e.target.closest('[data-edit]')) {
+        const obj = cat.objects.find(o => o.id === id);
+        const name = prompt('Новое название:', obj.name);
+        if (name) { obj.name = name; saveState(); render(); }
+        return;
+      }
+      if (e.target.closest('[data-del]')) {
+        if (confirm('Удалить объект?')) {
+          cat.objects = cat.objects.filter(o => o.id !== id);
+          saveState(); render();
+        }
+        return;
+      }
+      view.level = 'tasks';
+      view.objectId = id;
+      render();
+    };
+  });
+
+  document.querySelectorAll('[data-task]').forEach(card => {
+    card.onclick = (e) => {
+      const id = card.getAttribute('data-task');
+      const obj = getObject(view.categoryId, view.objectId);
+      if (!obj) return;
+      const task = obj.tasks.find(t => t.id === id);
+      if (!task) return;
+
+      if (e.target.closest('[data-toggle]')) {
+        task.done = !task.done;
+        saveState(); render();
+        return;
+      }
+      if (e.target.closest('[data-edit]')) {
+        const title = prompt('Название:', task.title);
+        if (title) {
+          const date = prompt('Дата:', task.date) || '';
+          const desc = prompt('Описание:', task.desc) || '';
+          task.title = title; task.date = date; task.desc = desc;
+          saveState(); render();
+        }
+        return;
+      }
+      if (e.target.closest('[data-del]')) {
+        if (confirm('Удалить задачу?')) {
+          obj.tasks = obj.tasks.filter(t => t.id !== id);
+          saveState(); render();
+        }
+        return;
+      }
+    };
+  });
 }
 
-function loadSettings() {
-  try {
-    const raw = localStorage.getItem(SETTINGS_KEY);
-    if (raw) return JSON.parse(raw);
-  } catch (e) {}
-  return { swipeNav: true, theme: 'dark', accent: '#7c5cff' };
-}
-
-let state = loadState();
-let settings = loadSettings();
-
-function saveState() {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  } catch (e) {
-    console.warn('Ошибка сохранения локально:', e);
-  }
-  syncToFirebase();
-}
-
-function saveSettings() {
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  } catch (e) {}
-}
-
-function getCategory(id) {
-  return state.categories.find(c => c.id === id);
-}
-
-function getObject(catId, objId) {
-  const c = getCategory(catId);
-  return c ? c.objects.find(o => o.id === objId) : null;
-}
-
-function countTasks(cat) {
-  return cat.objects.reduce((sum, o) => sum + o.tasks.length, 0);
-}
-
-function countActiveTasks(cat) {
-  return cat.objects.reduce(
-    (sum, o) => sum + o.tasks.filter(t => !t.done).length, 0
-  );
-}
-
-/* ---------- Firebase ---------- */
-let firebaseReady = false;
-let pendingSync = false;
-
-function syncToFirebase() {
-  if (!window.firebaseDB) {
-    pendingSync = true;
+function goBack() {
+  if (view.level === 'theme') {
+    view.level = 'workspace';
+    render();
     return;
   }
-  const { ref, set, db } = window.firebaseDB;
-  try {
-    set(ref(db, FIREBASE_PATH), state);
-  } catch (e) {
-    console.warn('Ошибка синхронизации:', e);
+  if (view.level === 'tasks') {
+    view.level = 'objects';
+    view.objectId = null;
+    render();
+    return;
   }
+  if (view.level === 'objects') {
+    view.level = 'categories';
+    view.categoryId = null;
+    render();
+    return;
+  }
+  if (view.level === 'categories') {
+    view.level = 'workspace';
+    render();
+    return;
+  }
+  currentTab = 'workspace';
+  view.level = 'workspace';
+  render();
 }
 
-function initFirebaseSync() {
-  if (!window.firebaseDB) return;
-  firebaseReady = true;
-  const { ref, get, onValue, db } = window.firebaseDB;
-  const dataRef = ref(db, FIREBASE_PATH);
+let touchStartX = 0, touchStartY = 0, touchActive = false;
 
-  get(dataRef).then(snapshot => {
-    const remote = snapshot.val();
-    if (remote && remote.categories) {
-      state = remote;
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-      render();
-    } else {
-      syncToFirebase();
-    }
-  }).catch(err => console.warn('Ошибка чтения Firebase:', err));
+window.addEventListener('touchstart', (e) => {
+  if (e.touches.length !== 1) return;
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+  touchActive = true;
+}, { passive: true });
 
-  onValue(dataRef, snapshot => {
-    const remote = snapshot.val();
-    if (remote && remote.categories) {
-      state = remote;
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
-      render();
-    }
+window.addEventListener('touchend', (e) => {
+  if (!touchActive) return;
+  touchActive = false;
+  const dx = e.changedTouches[0].clientX - touchStartX;
+  const dy = e.changedTouches[0].clientY - touchStartY;
+
+  if (Math.abs(dx) < Math.abs(dy) || Math.abs(dx) < 60) return;
+
+  if (dx < 0 && view.level !== 'splash') {
+    goBack();
+  }
+}, { passive: true });
+
+function init() {
+  document.body.classList.toggle('light', settings.theme === 'light');
+  document.documentElement.style.setProperty('--accent', settings.accent);
+
+  view = { level: 'splash', categoryId: null, objectId: null };
+  render();
+
+  setTimeout(() => {
+    view.level = 'workspace';
+    currentTab = 'workspace';
+    render();
+  }, 2000);
+}
+
+init();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(console.warn);
   });
-
-  if (pendingSync) {
-    pendingSync = false;
-    syncToFirebase();
-  }
 }
-
-window.addEventListener('firebase-ready', () => {
-  initFirebaseSync();
-});
-
-window.addEventListener('online', () => {
-  if (firebaseReady) syncToFirebase();
-});
